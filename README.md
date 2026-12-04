@@ -9,7 +9,24 @@
 
 PawPal is a desktop companion designed for Windows 11. The Foundation introduces an orange tabby and a golden dog, a custom desktop habitat, and a quiet daily rhythm of wandering, blinking, and napping.
 
-**Foundation v0.1.0 is in development.** The Windows x64 candidate has been built and structurally verified. Windows desktop testing, screenshots, GIFs, and public downloads are pending. [Development status](docs/PROGRESS.md)
+**Foundation v0.1.0** is an early preview for Windows 11 x64. [Releases](https://github.com/alirezabandegi/PawPal/releases) · [Windows validation](docs/PROGRESS.md)
+
+![PawPal running on Windows 11 with the golden dog and its saved desktop habitat](docs/media/v0.1.0/dashboard.png)
+
+## See PawPal on the desktop
+
+![An orange tabby on a clean Windows desktop test surface](docs/media/v0.1.0/desktop-cat.png) ![A golden dog on a clean Windows desktop test surface](docs/media/v0.1.0/desktop-dog.png)
+
+<details>
+<summary>Watch the pet move and see how a habitat is drawn</summary>
+
+![A golden dog walks and changes direction inside its saved desktop habitat](docs/media/v0.1.0/movement.gif)
+
+![The habitat editor draws a rectangle, resizes it, and moves it across the desktop](docs/media/v0.1.0/habitat.gif)
+
+</details>
+
+[About these Windows captures](docs/media/v0.1.0/README.md)
 
 ## Give your companion a place to wander
 
@@ -23,11 +40,27 @@ After choosing a pet and naming them, use a corner preset or draw a custom space
 
 The Foundation uses a portable ZIP for Windows 11 x64. Extract the complete archive and launch `PawPal.exe`. The app ordinarily runs with standard user permissions. [Portable instructions and SHA-256 verification](docs/installation.md)
 
-The [roadmap](ROADMAP.md) covers care, personality, offline dialogue, memories, furniture, additional pets, installer support, localization, and the future browser demo. Release-specific visual evidence will appear in [the milestone media directory](docs/media/v0.1.0/README.md).
+## Milestones
+
+| Version | Milestone |
+| --- | --- |
+| v0.1.0 | Foundation |
+| v0.2.0 | Living Companions |
+| v0.3.0 | Little Worlds |
+| v0.4.0 | Heart & Soul |
+| v0.5.0 | Everyday Companion |
+| v0.6.0 | Creative Playground |
+| v0.7.0 | Visual Excellence |
+| v0.8.0 | Performance & Stability |
+| v0.9.0 | Public Beta |
+| v1.0.0-rc.1 | Release Candidate |
+| v1.0.0 | Public Release |
+
+See the [roadmap](ROADMAP.md) for what each milestone covers.
 
 ## Privacy and performance
 
-Pet settings are saved in `%LOCALAPPDATA%\PawPal`. The application code has no network client, account, AI, telemetry, or update service. Offline Windows execution and performance still need to be measured. [Privacy design](docs/privacy.md) · [Windows test procedure](docs/testing.md)
+Pet settings are saved in `%LOCALAPPDATA%\PawPal`. The application code has no network client, account, AI, telemetry, or update service. See the validation notes for the desktop configurations and checks covered by Foundation. [Privacy design](docs/privacy.md) · [Windows test procedure](docs/testing.md)
 
 ## Build and contribute
 
