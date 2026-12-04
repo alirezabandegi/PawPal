@@ -90,20 +90,20 @@ function mood() {
   return fun < 35 ? 'Bored' : 'Happy';
 }
 function describe() {
-  return { Thirsty: 'I could use a drink.', Hungry: 'I'm hungry. Is it time to eat?', Bored: 'Want to play with me?', Sleepy: 'Can we take a little nap?' }[mood()]
-    ?? { Gentle: 'I like spending quiet time with you.', Playful: 'I'm ready for another game!', Curious: 'I wonder what's in that corner.' }[state.personality];
+  return { Thirsty: 'I could use a drink.', Hungry: 'I’m hungry. Is it time to eat?', Bored: 'Want to play with me?', Sleepy: 'Can we take a little nap?' }[mood()]
+    ?? { Gentle: 'I like spending quiet time with you.', Playful: 'I’m ready for another game!', Curious: 'I wonder what’s in that corner.' }[state.personality];
 }
 function conversation(now) {
   const today = new Date(now);
   const adoption = new Date(state.care.adopted);
   if (mood() === 'Happy' && state.greeting) return state.greeting;
   if (today.getFullYear() > adoption.getFullYear() && today.getMonth() === adoption.getMonth()
-      && today.getDate() === adoption.getDate()) return 'It's our adoption anniversary. I'm glad we found each other.';
+      && today.getDate() === adoption.getDate()) return 'It’s our adoption anniversary. I’m glad we found each other.';
   if (mood() !== 'Happy' || state.care.bond < 5) return describe();
   return {
-    Playful: ['Ready for a game? I'll race you to the corner.', 'This little corner feels like home.', 'I'm glad you stopped by.'],
-    Gentle: ['It's good to see you again.', 'I'm happy to sit here while you work.', 'I'm glad you stopped by.'],
-    Curious: ['It's good to see you again.', 'This little corner feels like home.', 'I know every corner of this place now.']
+    Playful: ['Ready for a game? I’ll race you to the corner.', 'This little corner feels like home.', 'I’m glad you stopped by.'],
+    Gentle: ['It’s good to see you again.', 'I’m happy to sit here while you work.', 'I’m glad you stopped by.'],
+    Curious: ['It’s good to see you again.', 'This little corner feels like home.', 'I know every corner of this place now.']
   }[state.personality][state.care.bond % 3];
 }
 let lastMood;
@@ -114,7 +114,7 @@ function renderCare(reply, changed = false) {
   if (lastMood !== current && !isQuiet() && !focusEnd && performance.now() >= toyEnd)
     react({ Sleepy: 'yawn', Bored: 'nudge', Hungry: 'eat', Thirsty: 'eat', Happy: 'greet' }[current], 1200);
   el('mood').textContent = current;
-  el('bond').textContent = `Bond � ${state.care.bond}`;
+  el('bond').textContent = `Bond · ${state.care.bond}`;
   if (reply || lastMood !== current) el('reply').textContent = reply ?? describe();
   lastMood = current;
   for (const key of ['fullness', 'hydration', 'fun', 'energy']) {
@@ -123,7 +123,7 @@ function renderCare(reply, changed = false) {
   }
   if (changed) el('journal').replaceChildren(...state.care.journal.slice(0, 5).map(entry => {
     const item = document.createElement('li');
-    item.textContent = `${entry.action} � ${new Date(entry.when).toLocaleString()}`;
+    item.textContent = `${entry.action} · ${new Date(entry.when).toLocaleString()}`;
     return item;
   }));
 }
@@ -139,7 +139,7 @@ function interact(action) {
   let reply;
   switch (action) {
     case 'Feed':
-      reply = c.fullness >= 95 ? 'I'm all full, thank you!' : 'That was delicious!';
+      reply = c.fullness >= 95 ? 'I’m all full, thank you!' : 'That was delicious!';
       c.fullness = Math.min(100, c.fullness + 35);
       react('eat', 1800);
       break;
@@ -836,7 +836,7 @@ function checkReminder() {
   const reminders = state.life.reminders.filter(item => item.time === time);
   if (!reminders.length) return;
   reminderKey = key;
-  const text = `${state.name} � ${reminders.map(item => item.type).join(', ')}`;
+  const text = `${state.name} · ${reminders.map(item => item.type).join(', ')}`;
   message(text);
   if (state.life.bubble && !pet.hidden) {
     const bubble = document.createElement('span');
@@ -857,10 +857,10 @@ function renderLife() {
   el('accessory').options[1].disabled = p.toys < 3;
   el('accessory').options[2].disabled = p.focus < 3;
   el('accessory').value = p.accessory;
-  el('unlocks').textContent = `Bandana ${Math.min(p.toys, 3)}/3 toy plays � Collar ${Math.min(p.focus, 3)}/3 focus sessions`;
+  el('unlocks').textContent = `Bandana ${Math.min(p.toys, 3)}/3 toy plays · Collar ${Math.min(p.focus, 3)}/3 focus sessions`;
   el('scrapbook').replaceChildren(...p.memories.map(item => {
     const row = document.createElement('li');
-    row.textContent = `${new Date(item.at).toLocaleDateString()} � ${item.text}`;
+    row.textContent = `${new Date(item.at).toLocaleDateString()} · ${item.text}`;
     return row;
   }));
   el('saved-habitats').replaceChildren(...p.habitats.map((h, index) => new Option(h.name, index)));
@@ -1093,15 +1093,15 @@ function progressAction(key) {
 }
 function renderPlayroom() {
   const progress = state.life.playroom;
-  el('play-wins').textContent = Object.keys(playGames).map(key => `${playGames[key][0]} ${progress[key] ?? 0}`).join(' � ');
-  el('treasures').textContent = (progress.treasures ?? []).join(' � ') || 'No treasures yet.';
+  el('play-wins').textContent = Object.keys(playGames).map(key => `${playGames[key][0]} ${progress[key] ?? 0}`).join(' · ');
+  el('treasures').textContent = (progress.treasures ?? []).join(' · ') || 'No treasures yet.';
   el('dated-letter').textContent = progress.letter?.date <= todayKey() ? progress.letter.text : progress.letter
     ? `Opens ${progress.letter.date}` : '';
   for (const key of ['shape', 'toyMotion', 'style', 'color']) el('toy-' + key).value = progress[key] ?? el('toy-' + key).options[0].value;
   const day = Date.now() - Number(el('recap-period').value) * 86400000;
   const recents = state.care.journal.filter(entry => entry.when >= day);
   const memories = state.life.memories.filter(entry => entry.at >= day);
-  el('recap-summary').textContent = `${recents.length} recent care entries � ${memories.length} saved memories`;
+  el('recap-summary').textContent = `${recents.length} recent care entries · ${memories.length} saved memories`;
   el('play-start').disabled = !state.name;
   const policies = state.life.desktop;
   for (const key of ['shortcuts', 'fullPause', 'batterySaver', 'startInTray']) el('simulate-' + key).checked = policies[key] === true;
@@ -1112,8 +1112,8 @@ function setupPlayroom() {
     const { key, cues, index } = game;
     const [name, moves] = playGames[key];
     const target = cues[index];
-    el('game-clue').textContent = key === 'hide' ? `${name} � look near the ${moves[target].toLowerCase()}.`
-      : key === 'clicker' ? `Wait for the cue, then choose ${moves[target].toLowerCase()}.` : `${name} � ${moves[target]}`;
+    el('game-clue').textContent = key === 'hide' ? `${name} · look near the ${moves[target].toLowerCase()}.`
+      : key === 'clicker' ? `Wait for the cue, then choose ${moves[target].toLowerCase()}.` : `${name} · ${moves[target]}`;
     game.ready = key === 'clicker' ? performance.now() + 700 : 0;
   }
   el('play-start').onclick = () => {

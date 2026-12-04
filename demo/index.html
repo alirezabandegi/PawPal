@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Try PawPal's desktop companion, custom habitats, and Pet Studio in your browser.">
-  <title>PawPal � Browser demo</title>
+  <title>PawPal · Browser demo</title>
   <link rel="stylesheet" href="preview.css">
   <script src="preview.js" defer></script>
 </head>
@@ -17,8 +17,8 @@
       <section class="desktop-panel" aria-labelledby="desktop-title">
         <header class="panel-top"><h2 id="desktop-title">Virtual desktop</h2><label class="inline">Display <select id="display"><option value="0">Main</option><option value="1">Second</option></select></label></header>
         <div id="desktop" class="desktop">
-          <button id="sample-open" class="desktop-shortcut" type="button">? <span>Notes</span></button>
-          <div id="sample" class="sample" hidden><div class="sample-title">Notes<button id="sample-close" aria-label="Close notes" type="button">�</button></div><textarea aria-label="Sample notes" placeholder="Try clicking or typing here."></textarea></div>
+          <button id="sample-open" class="desktop-shortcut" type="button">▤ <span>Notes</span></button>
+          <div id="sample" class="sample" hidden><div class="sample-title">Notes<button id="sample-close" aria-label="Close notes" type="button">×</button></div><textarea aria-label="Sample notes" placeholder="Try clicking or typing here."></textarea></div>
           <div id="habitat-guide" class="habitat-guide" hidden></div>
           <div id="furniture" aria-hidden="true" hidden></div>
           <div id="shared-pet" aria-hidden="true" hidden><img alt=""></div>
@@ -26,7 +26,7 @@
           <button id="desktop-pet" aria-label="Open companion controls" type="button" hidden><img id="desktop-sprite" alt=""></button>
           <div id="editor" class="editor" hidden aria-label="Habitat drawing area"></div>
         </div>
-        <div class="taskbar"><button id="open-dashboard" aria-controls="dashboard" type="button">PawPal</button><button id="tray-toggle" aria-expanded="false" aria-controls="tray" type="button">? Tray</button></div>
+        <div class="taskbar"><button id="open-dashboard" aria-controls="dashboard" type="button">PawPal</button><button id="tray-toggle" aria-expanded="false" aria-controls="tray" type="button">▴ Tray</button></div>
         <div id="tray" class="tray" hidden><button type="button" data-command="dashboard">Open PawPal</button><button type="button" data-command="hide">Hide companion</button><button type="button" data-command="click">Toggle full click-through</button><button type="button" data-command="habitat">Edit habitat</button><button type="button" data-command="Feed">Feed</button><button type="button" data-command="Play">Play</button><button type="button" data-command="Talk">Talk</button><button type="button" data-command="Nap">Take a nap</button><button type="button" data-command="focus">Start or end focus</button><button type="button" data-command="exit">Exit PawPal</button></div>
         <form id="habitat-form" hidden>
           <p>Drag an empty area to draw, drag inside the habitat to move it, or drag an edge to resize. You can also use the percentage fields.</p>
@@ -36,7 +36,7 @@
         <p id="desktop-message" class="desktop-message" role="status">Choose a cat or dog to get started.</p>
       </section>
       <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
-        <header class="panel-top"><h2 id="dashboard-title">PawPal</h2><button id="close-dashboard" aria-label="Close dashboard" type="button">�</button></header>
+        <header class="panel-top"><h2 id="dashboard-title">PawPal</h2><button id="close-dashboard" aria-label="Close dashboard" type="button">×</button></header>
         <div class="tabs" aria-label="Dashboard sections"><button type="button" aria-pressed="true" data-page="pet">Companion</button><button type="button" aria-pressed="false" data-page="room">Desktop</button><button type="button" aria-pressed="false" data-page="studio">Pet Studio</button><button type="button" aria-pressed="false" data-page="life">Routines</button><button type="button" aria-pressed="false" data-page="playroom">Playroom</button></div>
         <div class="page" data-panel="pet">
           <div class="portrait"><img id="pet" src="../assets/pets/cat/idle-0.png" alt="Orange tabby"></div>
