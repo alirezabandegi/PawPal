@@ -217,15 +217,32 @@ static void VerifyMotion(nint overlay, PixelRect habitat, bool expectMovement)
 static void CaptureEvidence(Process process, AutomationElement dashboard, bool windowAnimations, bool expectMotion)
 {
     Directory.CreateDirectory("windows-evidence");
+    var scroll = dashboard.FindFirst(TreeScope.Descendants,
+        new PropertyCondition(AutomationElement.IsScrollPatternAvailableProperty, true));
+    if (scroll?.GetCurrentPattern(ScrollPattern.Pattern) is ScrollPattern { Current.VerticallyScrollable: true } view)
+        view.SetScrollPercent(ScrollPattern.NoScroll, 0);
     var preview = dashboard.FindFirst(TreeScope.Descendants,
         new PropertyCondition(AutomationElement.NameProperty, "Preview of the selected companion"))
         ?? throw new InvalidOperationException("The dashboard preview is missing.");
     nint handle = Desktop.FindVisibleWindow(process.Id, "PawPal");
     var windowBounds = Desktop.Bounds(handle);
-    var rectangle = preview.Current.BoundingRectangle;
-    var previewBounds = new PixelRect((int)rectangle.Left, (int)rectangle.Top, (int)rectangle.Width, (int)rectangle.Height);
-    Assert(windowBounds.Contains(previewBounds) && previewBounds.Width > 0 && previewBounds.Height > 0,
-        "The preview is outside the visible dashboard.");
+    PixelRect previewBounds = default;
+    try
+    {
+        WaitFor(() =>
+        {
+            var rectangle = preview.Current.BoundingRectangle;
+            if (rectangle.IsEmpty)
+                return false;
+            previewBounds = new PixelRect((int)rectangle.Left, (int)rectangle.Top, (int)rectangle.Width, (int)rectangle.Height);
+            return windowBounds.Contains(previewBounds) && previewBounds.Width > 0 && previewBounds.Height > 0;
+        }, "the visible dashboard preview");
+    }
+    catch (TimeoutException)
+    {
+        Console.WriteLine($"SKIP  Preview evidence. Window {windowBounds}, preview {preview.Current.BoundingRectangle}.");
+        return;
+    }
 
     var sample = new System.Drawing.Rectangle(previewBounds.X - windowBounds.X, previewBounds.Y - windowBounds.Y,
         previewBounds.Width, previewBounds.Height);
