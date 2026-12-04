@@ -1,34 +1,77 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="Cozy">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>PawPal browser preview</title>
+  <meta name="description" content="Try PawPal's desktop companion, custom habitats, and Pet Studio in your browser.">
+  <title>PawPal · Browser demo</title>
   <link rel="stylesheet" href="preview.css">
   <script src="preview.js" defer></script>
 </head>
 <body>
+  <header class="mast"><a class="wordmark" href="./">PawPal<span>.</span></a><span class="muted">Browser demo</span><a class="download" href="https://github.com/alirezabandegi/PawPal/releases">Get the Windows app</a></header>
   <main>
-    <header>
-      <a href="https://github.com/alirezabandegi/PawPal">PawPal on GitHub</a>
-      <h1>Make a little room.</h1>
-      <p>Meet a cat or dog, try a care activity, and watch them explore their habitat.</p>
-    </header>
-    <section aria-label="Companion preview">
-      <div class="habitat"><img id="pet" src="../assets/pets/cat/idle-0.png" alt="Orange tabby"></div>
-      <div class="controls">
-        <label>Companion <select id="species"><option value="cat">Cat</option><option value="dog">Dog</option></select></label>
-        <label><input id="motion" type="checkbox"> Reduce pet motion</label>
-      </div>
-      <div class="actions">
-        <button data-action="feed">Feed</button>
-        <button data-action="play">Play</button>
-        <button data-action="talk">Talk</button>
-        <button data-action="nap">Nap</button>
-      </div>
-      <p id="reply" role="status">I wonder what’s in that corner.</p>
-    </section>
+    <div class="intro"><h1>Your pet. Your desktop.</h1><p>Adopt a companion, make it a home, and see how PawPal feels on a simulated desktop.</p></div>
+    <div class="workspace">
+      <section class="desktop-panel" aria-labelledby="desktop-title">
+        <header class="panel-top"><h2 id="desktop-title">Virtual desktop</h2><label class="inline">Display <select id="display"><option value="0">Main</option><option value="1">Second</option></select></label></header>
+        <div id="desktop" class="desktop">
+          <button id="sample-open" class="desktop-shortcut" type="button">▤ <span>Notes</span></button>
+          <div id="sample" class="sample" hidden><div class="sample-title">Notes<button id="sample-close" aria-label="Close notes" type="button">×</button></div><textarea aria-label="Sample notes" placeholder="Try clicking or typing here."></textarea></div>
+          <div id="habitat-guide" class="habitat-guide" hidden></div>
+          <div id="furniture" aria-hidden="true" hidden></div>
+          <button id="desktop-pet" aria-label="Open companion controls" type="button" hidden><img id="desktop-sprite" alt=""></button>
+          <div id="editor" class="editor" hidden aria-label="Habitat drawing area"></div>
+        </div>
+        <div class="taskbar"><button id="open-dashboard" aria-controls="dashboard" type="button">PawPal</button><button id="tray-toggle" aria-expanded="false" aria-controls="tray" type="button">▴ Tray</button></div>
+        <div id="tray" class="tray" hidden><button type="button" data-command="dashboard">Open PawPal</button><button type="button" data-command="hide">Hide companion</button><button type="button" data-command="click">Toggle full click-through</button><button type="button" data-command="habitat">Edit habitat</button><button type="button" data-command="Feed">Feed</button><button type="button" data-command="Play">Play</button><button type="button" data-command="Talk">Talk</button><button type="button" data-command="Nap">Take a nap</button><button type="button" data-command="focus">Start or end focus</button><button type="button" data-command="exit">Exit PawPal</button></div>
+        <form id="habitat-form" hidden>
+          <p>Drag an empty area to draw, drag inside the habitat to move it, or drag an edge to resize. You can also use the percentage fields.</p>
+          <div class="coordinates"><label>Left <input name="x" type="number" min="0" max="100" required></label><label>Top <input name="y" type="number" min="0" max="100" required></label><label>Width <input name="w" type="number" min="1" max="100" required></label><label>Height <input name="h" type="number" min="1" max="100" required></label></div>
+          <div class="actions"><button class="primary" type="submit">Save habitat</button><button id="cancel-habitat" type="button">Cancel</button></div>
+        </form>
+        <p id="desktop-message" class="desktop-message" role="status">Choose a cat or dog to get started.</p>
+      </section>
+      <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
+        <header class="panel-top"><h2 id="dashboard-title">PawPal</h2><button id="close-dashboard" aria-label="Close dashboard" type="button">×</button></header>
+        <div class="tabs" aria-label="Dashboard sections"><button type="button" aria-pressed="true" data-page="pet">Companion</button><button type="button" aria-pressed="false" data-page="room">Desktop</button><button type="button" aria-pressed="false" data-page="studio">Pet Studio</button></div>
+        <div class="page" data-panel="pet">
+          <div class="portrait"><img id="pet" src="../assets/pets/cat/idle-0.png" alt="Orange tabby"></div>
+          <form id="adopt"><div class="fields">
+            <label>Companion <select id="species"><option value="cat">Cat</option><option value="dog">Dog</option></select></label>
+            <label>Name <input id="name" maxlength="24" placeholder="Pet name"></label>
+            <label>Coat <select id="coat"><option>Original</option><option>Silver</option><option>Cocoa</option></select></label>
+            <label>Personality <select id="personality"><option>Curious</option><option>Gentle</option><option>Playful</option></select></label>
+            <label>Favorite activity <select id="favorite"><option value="Feed">Food</option><option value="Play">Play</option><option value="Talk">Chat</option><option value="Nap">Naps</option></select></label>
+          </div><button id="adopt-button" class="primary" type="submit">Welcome home</button></form>
+          <section id="care" hidden aria-labelledby="mood">
+            <div class="care-heading"><h3 id="mood"></h3><span id="bond"></span></div>
+            <div class="meters"><label>Fullness <meter id="fullness" min="0" max="100"></meter></label><label>Fun <meter id="fun" min="0" max="100"></meter></label><label>Energy <meter id="energy" min="0" max="100"></meter></label></div>
+            <p id="reply" role="status"></p>
+            <div class="actions"><button type="button" data-action="Feed">Feed</button><button type="button" data-action="Play">Play</button><button type="button" data-action="Talk">Talk</button><button type="button" data-action="Nap">Nap</button></div>
+            <details><summary>Bond journal</summary><ol id="journal"></ol></details>
+          </section>
+        </div>
+        <div class="page" data-panel="room" hidden>
+          <h3>Desktop habitat</h3>
+          <div class="fields"><label>Corner preset <select id="corner"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option></select></label><label>Furniture <select id="furnishing"><option value="None">Empty habitat</option><option>Cushion</option><option value="ToyBasket">Toy basket</option></select></label></div>
+          <div class="actions"><button id="apply-preset" type="button">Apply preset</button><button id="draw-habitat" type="button">Draw habitat</button></div>
+          <h3>Desktop settings</h3>
+          <div class="fields"><label>Pet size <select id="size"><option value="1">Small</option><option value="2">Medium</option><option value="3">Large</option></select></label><label>Theme <select id="theme"><option value="Cozy">Cozy dark</option><option value="Dawn">Dawn light</option><option value="HighContrast">High contrast</option></select></label></div>
+          <div class="toggles"><label><input id="topmost" type="checkbox"> Always on top</label><label><input id="click-through" type="checkbox"> Full click-through</label><label><input id="motion" type="checkbox"> Reduce pet motion</label></div>
+          <div class="actions"><button id="visibility" type="button">Hide companion</button><button id="focus" type="button">Start 25-minute focus</button></div>
+          <p id="focus-time" role="timer"></p>
+        </div>
+        <div class="page" data-panel="studio" hidden>
+          <h3>Pet Studio</h3><p class="muted">Share a coat, furniture, personality, and greeting with a PawPal Studio pack.</p>
+          <label>Custom greeting <input id="greeting" maxlength="100"></label>
+          <div class="actions"><button id="save-greeting" type="button" class="primary">Save greeting</button><label class="file-button">Import pack<input id="pack-file" type="file" accept=".json,application/json"></label><button id="export" type="button">Export pack</button></div>
+          <p id="studio-message" role="status"></p>
+        </div>
+      </section>
+    </div>
+    <footer>Pet data stays in this browser. The virtual display, window stacking and tray operate inside this page.</footer>
   </main>
 </body>
 </html>
