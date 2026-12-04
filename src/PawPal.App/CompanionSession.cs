@@ -18,7 +18,7 @@ using Forms = System.Windows.Forms;
 
 namespace PawPal;
 
-internal sealed class CompanionSession : IDisposable
+internal sealed partial class CompanionSession : IDisposable
 {
     private readonly Application application;
     private readonly PreferenceStore store = new(Path.Combine(
@@ -52,13 +52,16 @@ internal sealed class CompanionSession : IDisposable
         this.application = application;
         var loaded = store.Load();
         Settings = loaded.Preferences;
-        if (Settings.Name.Length != 0 && Settings.Care.UpdatedAt == default)
+        if (Settings.Name.Length != 0 && (Settings.Care.UpdatedAt == default || Settings.GentleCare))
             Settings = Settings with { Care = Settings.Care with { UpdatedAt = DateTimeOffset.UtcNow } };
         DashboardTheme.Apply(application.Resources, Settings.Theme);
         using var iconStream = typeof(CompanionSession).Assembly.GetManifestResourceStream("pawpal.ico")!;
         Icon = new Drawing.Icon(iconStream);
         Dashboard = new(this, model);
-        overlay = new(Open) { Icon = Icon.ToBitmapSource() };
+        overlay = new(Open) { Icon = Icon.ToBitmapSource(), PlayAt = x => StartToy(x) };
+        otherOverlay = new(Open, title: "PawPal shared companion");
+        toyOverlay = new(Open, title: "PawPal play toy");
+        roomOverlays = [new(Open, true), new(Open, true), new(Open, true)];
         furnitureOverlay = new(Open, furniture: true);
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open PawPal", null, (_, _) => Open());
@@ -74,6 +77,10 @@ internal sealed class CompanionSession : IDisposable
         menu.Items.Add("Talk", null, (_, _) => CareFor(CareAction.Talk));
         menu.Items.Add("Take a nap", null, (_, _) => CareFor(CareAction.Nap));
         menu.Items.Add("Start or end focus", null, (_, _) => ToggleFocus());
+        switchPet.Click += (_, _) => SwitchCompanion();
+        menu.Items.Add(switchPet);
+        menu.Items.Add(savedHabitats);
+        menu.Items.Add("Play with a toy", null, (_, _) => StartToy());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit PawPal", null, (_, _) => Exit());
         tray = new Forms.NotifyIcon
@@ -92,7 +99,12 @@ internal sealed class CompanionSession : IDisposable
         if (loaded.Message is { } recovery)
             model.ShowStatus(recovery);
         else if (Settings.Name.Length != 0)
-            model.ShowStatus($"Welcome back, {Settings.Name}.");
+        {
+            var local = DateTimeOffset.Now;
+            model.ShowStatus(CompanionRoutines.Welcome(PetProfile.From(Settings), local));
+            companion.React(local.Hour < 10 || local.Month == 12 && local.Hour >= 17 ? Activity.Yawn
+                : Settings.Species == Species.Dog ? Activity.Trick : Activity.Greet);
+        }
         tick = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(100) };
         tick.Tick += Render;
         monitorTick = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
@@ -126,6 +138,16 @@ internal sealed class CompanionSession : IDisposable
         hideItem.Text = Settings.Hidden ? "Show companion" : "Hide companion";
         hideItem.Enabled = Settings.Name.Length != 0;
         clickItem.Checked = Settings.ClickThrough;
+        switchPet.Enabled = Settings.OtherPet is not null;
+        savedHabitats.Enabled = Settings.Habitats.Length != 0;
+        while (savedHabitats.DropDownItems.Count > 0)
+        {
+            var previous = savedHabitats.DropDownItems[0];
+            savedHabitats.DropDownItems.RemoveAt(0);
+            previous.Dispose();
+        }
+        foreach (var habitat in Settings.Habitats)
+            savedHabitats.DropDownItems.Add(habitat.Name, null, (_, _) => LoadHabitat(habitat));
     }
 
     public void Apply(Preferences replacement, string status, bool resetCompanion = false)
@@ -140,6 +162,9 @@ internal sealed class CompanionSession : IDisposable
             if (resetCompanion)
             {
                 companion.Reset();
+                second.Reset();
+                toyUntil = default;
+                pairRestPending = false;
                 lastMood = null;
             }
             model.ShowStatus(status);
@@ -168,7 +193,16 @@ internal sealed class CompanionSession : IDisposable
         var (state, reply) = Care.Interact(previous, action, DateTimeOffset.UtcNow);
         if (action == CareAction.Talk && Care.GetMood(previous) == Mood.Happy && Settings.Greeting.Length != 0)
             reply = Settings.Greeting;
-        Apply(Settings with { Care = state }, $"{Settings.Name}: {reply}");
+        if (action == CareAction.Talk && reply == Care.Describe(previous) && previous.Bond >= 3 && Settings.Room.Length != 0)
+            reply = Settings.Species == Species.Cat ? "I found a new spot to explore." : "Can we play by the furniture?";
+        var life = Settings.Life;
+        if (action == CareAction.Nap && previous.Journal.All(entry => entry.Moment != CareMoment.Napped)
+            && life.Memories.All(memory => memory.Title != "First nap"))
+            life = CompanionRoutines.Remember(life, DateTimeOffset.UtcNow, "First nap");
+        if (action == CareAction.Talk && reply.StartsWith("It’s our adoption anniversary", StringComparison.Ordinal)
+            && life.Memories.All(memory => memory.Title != "Adoption anniversary" || memory.When.Year != DateTimeOffset.UtcNow.Year))
+            life = CompanionRoutines.Remember(life, DateTimeOffset.UtcNow, "Adoption anniversary");
+        Apply(Settings with { Care = state, Life = life }, $"{Settings.Name}: {reply}");
         if (Settings.Care == state)
         {
             if (action == CareAction.Nap)
@@ -179,6 +213,7 @@ internal sealed class CompanionSession : IDisposable
             else if (!focus.IsRunning && action is CareAction.Feed or CareAction.Talk)
                 companion.React(action == CareAction.Feed ? Activity.Eat : Activity.Greet);
             model.ShowCare(state, reply);
+            PlaySound(Settings.Species, (int)action);
         }
     }
 
@@ -192,8 +227,17 @@ internal sealed class CompanionSession : IDisposable
         else
         {
             focus.Start();
-            companion.Rest();
-            model.ShowStatus("25 minutes of quiet company.");
+            if (Settings.Life.FocusSessions >= 2 && ActiveMonitor is { } monitor)
+            {
+                var region = ResolveRegion(monitor);
+                var usual = Settings.Room.FirstOrDefault(item => item.Item is HabitatItem.Cushion or HabitatItem.DogBed);
+                companion.Chase(usual is null ? region.Right - 28 : CompanionRoutines.PlaceRoomItem(region, usual).X);
+            }
+            else
+                companion.Rest();
+            second.Rest();
+            model.ShowStatus(Settings.Life.FocusSessions >= 2 ? $"{Settings.Name} goes to their usual spot." : "25 minutes of quiet company.");
+            pairRestPending = false;
         }
         model.ShowFocus(focus);
     }
@@ -205,7 +249,16 @@ internal sealed class CompanionSession : IDisposable
         if (focus.Remaining == TimeSpan.Zero)
         {
             focus.Stop();
-            model.ShowStatus("Focus session complete.");
+            companion.React(Activity.Yawn);
+            if (Settings.Name.Length != 0)
+            {
+                var life = Settings.Life with { FocusSessions = Math.Min(9999, Settings.Life.FocusSessions + 1) };
+                if (life.FocusSessions is 1 or 3)
+                    life = CompanionRoutines.Remember(life, DateTimeOffset.UtcNow, life.FocusSessions == 1 ? "First focus session" : "Collar unlocked");
+                Apply(Settings with { Life = life }, "Focus session complete. Time for a stretch.");
+            }
+            else
+                model.ShowStatus("Focus session complete.");
         }
         model.ShowFocus(focus);
     }
@@ -220,8 +273,12 @@ internal sealed class CompanionSession : IDisposable
         {
             lastMood = mood;
             model.ShowCare(state, Care.Describe(state));
-            if (mood == Mood.Sleepy)
-                companion.Rest();
+            if (!IsQuiet && !focus.IsRunning && DateTimeOffset.UtcNow >= toyUntil)
+                companion.React(mood switch
+                {
+                    Mood.Sleepy => Activity.Yawn, Mood.Bored => Activity.Nudge,
+                    Mood.Hungry => Activity.Eat, _ => Activity.Greet
+                });
         }
         else
             model.ShowCare(state);
@@ -281,6 +338,7 @@ internal sealed class CompanionSession : IDisposable
         Dashboard.Hide();
         overlay.Hide();
         furnitureOverlay.Hide();
+        HideLifeOverlays();
         try
         {
             editor = new HabitatEditor(monitor, ResolveRegion(monitor), Settings);
@@ -315,35 +373,33 @@ internal sealed class CompanionSession : IDisposable
         {
             careTimestamp = now;
             RefreshCare();
+            CheckReminders(DateTimeOffset.Now);
         }
-        if (editor is not null || Settings.Hidden || Settings.Name.Length == 0 || failedOverlay || ActiveMonitor is not { } monitor)
+        if (editor is not null || Settings.Hidden || Settings.Name.Length == 0 || (IsQuiet && Settings.QuietHide) || failedOverlay || ActiveMonitor is not { } monitor)
         {
             if (overlay.IsVisible)
                 overlay.Hide();
             if (furnitureOverlay.IsVisible)
                 furnitureOverlay.Hide();
+            HideLifeOverlays();
             SetTickInterval(250);
             return;
         }
 
-        bool reduce = Settings.ReducedMotion || focus.IsRunning;
-        var region = ResolveRegion(monitor);
-        var position = companion.Step(region, Settings.SpriteScale, elapsed, reduce, Settings.Furniture);
-        int frame = animation.Advance(companion.Activity, elapsed, reduce);
+        bool reduce = Settings.ReducedMotion || IsQuiet || (focus.IsRunning && companion.Activity != Activity.Walk);
         try
         {
-            if (HabitatInventory.PlaceItem(region, Settings.Furniture) is { } item)
-                furnitureOverlay.RenderFurniture(item, Settings.Furniture, Settings.AlwaysOnTop);
-            else if (furnitureOverlay.IsVisible)
-                furnitureOverlay.Hide();
-            overlay.Render(Settings, position, companion.Activity, frame, companion.FacingLeft);
-            SetTickInterval(reduce ? 250 : companion.Activity == Activity.Walk ? 33 : 100);
+            RenderCompanions(ResolveRegion(monitor), elapsed, reduce, DateTimeOffset.UtcNow);
+            if (focus.IsRunning && companion.Arrived)
+                companion.Rest();
+            SetTickInterval(reduce ? 250 : companion.Activity == Activity.Walk || second.Activity == Activity.Walk ? 33 : 100);
         }
         catch (Win32Exception)
         {
             failedOverlay = true;
             overlay.Hide();
             furnitureOverlay.Hide();
+            HideLifeOverlays();
             model.ShowStatus("Windows could not place the companion. Choose a habitat or change a desktop setting to retry.");
         }
     }
@@ -370,6 +426,8 @@ internal sealed class CompanionSession : IDisposable
         tray.Visible = false;
         tray.ContextMenuStrip?.Dispose();
         tray.Dispose();
+        player?.Dispose();
+        wave?.Dispose();
         Icon.Dispose();
     }
 }

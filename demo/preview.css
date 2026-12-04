@@ -39,3 +39,14 @@ button,.file-button,summary{cursor:pointer}button:hover,.file-button:hover{borde
 details,footer{font-size:.82rem}footer{margin-top:22px}.file-button{position:relative;display:inline-block;font-size:1rem}.file-button input{position:absolute;opacity:0;inset:0;width:100%;cursor:pointer}.file-button:focus-within{outline:2px solid var(--accent)}
 @media(max-width:850px){.workspace{grid-template-columns:1fr}.desktop{height:350px}.dashboard{max-width:none}}
 @media(max-width:400px){.mast .muted{display:none}.coordinates{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#shared-pet,#desktop-toy,.room-object{position:absolute;pointer-events:none;z-index:2}
+#shared-pet.on-top,#desktop-toy.on-top,.room-object.on-top{z-index:4}
+#shared-pet img{width:100%;height:100%;image-rendering:pixelated}
+#desktop-toy{background:#a2e3bc;border:2px solid #47755c;border-radius:100%}
+#desktop-toy[data-species=cat]{border-radius:1px 80% 6px 70%;transform:rotate(-30deg)}
+.room-object{font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px;border-radius:7px;background:#614877;color:#fff;text-align:center}
+#desktop-pet[data-accessory=Bandana]::after,#desktop-pet[data-accessory=Collar]::after{content:"";position:absolute;left:54%;top:73%;width:14%;height:7%;background:#a2e3bc;pointer-events:none}
+#desktop-pet[data-accessory=Bandana]::after{height:13%;clip-path:polygon(0 0,100% 0,30% 100%)}
+[data-panel=life] h3:not(:first-child){margin-top:17px}
+@media(max-width:500px){.mast{flex-wrap:wrap}.mast .download{margin-left:0}.tabs button{font-size:.76rem}}

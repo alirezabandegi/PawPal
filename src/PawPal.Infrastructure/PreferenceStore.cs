@@ -22,11 +22,19 @@ public sealed class PreferenceStore(string directory)
         return new(new(), null);
     }
 
-    public void Save(Preferences preferences)
+    public Preferences Import(string path) => Read(path)
+        ?? throw new InvalidDataException("This is not a readable PawPal backup.");
+
+    public void Export(string path, Preferences preferences) => Write(path, preferences, backup: null);
+
+    public void Save(Preferences preferences) => Write(SavePath, preferences, BackupPath);
+
+    private static void Write(string path, Preferences preferences, string? backup)
     {
         if (!preferences.IsValid())
             throw new ArgumentException("Invalid preferences.", nameof(preferences));
 
+        string directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
         Directory.CreateDirectory(directory);
         string temporary = Path.Combine(directory, Path.GetRandomFileName());
         try
@@ -34,17 +42,19 @@ public sealed class PreferenceStore(string directory)
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 JsonSerializer.Serialize(stream, preferences, Options);
+                if (stream.Length > MaxFileBytes)
+                    throw new IOException("The PawPal save exceeds the supported size.");
                 stream.Flush(flushToDisk: true);
             }
 
-            if (File.Exists(SavePath))
+            if (File.Exists(path))
             {
                 // A damaged primary must never overwrite the last readable backup.
-                File.Replace(temporary, SavePath, Read(SavePath) is null ? null : BackupPath);
+                File.Replace(temporary, path, backup is not null && Read(path) is not null ? backup : null);
             }
             else
             {
-                File.Move(temporary, SavePath);
+                File.Move(temporary, path);
             }
         }
         finally

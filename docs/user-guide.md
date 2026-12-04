@@ -36,3 +36,11 @@ Choose a personality in the dashboard and save the companion. Feed, play, talk, 
 Choose a coat and favorite activity in the dashboard and save your companion. Set the habitat furniture, then watch your pet respond when it finds the cushion or toy basket. The bond journal shows the most recent care moments. Focus mode gives you 25 minutes of quiet company. End it early from the dashboard or tray.
 
 Pet Studio exports a small JSON pack of appearance, furniture, personality, and a greeting. Import fills the dashboard so you can review it before saving. Packs contain no running code, history, name, or display geometry. The dashboard offers Cozy dark, Dawn light, and High contrast themes.
+
+## Companion routines and backups
+
+Open **Companions, routines and backups…** from the dashboard. Adopt a cat and a dog to keep separate profiles. Switch between them from the tray, or turn on the shared habitat. The pets use separate sides of the habitat. Drag the active pet and release to toss a toy. The tray’s toy action works when click-through is on.
+
+Save named habitats and set up to three objects in each layout. Set quiet hours, pause needs while the app is closed, and choose reminder delivery and sound volume. Reminders run while PawPal is open. The scrapbook holds automatic milestones and your own short notes. Equip the bandana after three toy plays or the collar after three completed focus sessions.
+
+Use **Export full backup** for a local copy of both profiles, progress, habitats, and settings. **Restore full backup** previews the companion names before replacing the current save. If a backed-up monitor is unavailable, the pet uses a corner on an available monitor. The offline browser demo keeps its own browser backup format.

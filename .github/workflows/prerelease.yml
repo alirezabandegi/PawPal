@@ -34,12 +34,12 @@ jobs:
         shell: pwsh
         run: |
           $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
-          if ($version -cnotmatch '^(0\.[2-9]\.0|1\.0\.0-rc\.1)$') { throw "Expected a PawPal milestone or the release candidate" }
+          if ($version -cnotmatch '^(0\.[2-9]\.0|1\.0\.0-rc\.[12])$') { throw "Expected a PawPal milestone or the release candidate" }
           $tag = "v$version"
           Copy-Item "releases/$tag.md" "artifacts-notes.md" -ErrorAction Stop
           Add-Content -Path $env:GITHUB_OUTPUT -Value "tag=$tag"
       - name: Install pinned installer compiler
-        if: steps.version.outputs.tag == 'v0.8.0' || steps.version.outputs.tag == 'v0.9.0' || steps.version.outputs.tag == 'v1.0.0-rc.1'
+        if: steps.version.outputs.tag == 'v0.8.0' || steps.version.outputs.tag == 'v0.9.0' || steps.version.outputs.tag == 'v1.0.0-rc.2'
         shell: pwsh
         run: ./scripts/install-inno.ps1
       - name: Build and verify Windows x64 packages
@@ -47,23 +47,23 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         shell: pwsh
         run: |
-          if ($env:TAG -in @('v0.8.0', 'v0.9.0', 'v1.0.0-rc.1')) {
+          if ($env:TAG -in @('v0.8.0', 'v0.9.0', 'v1.0.0-rc.2')) {
             python scripts/package_portable.py --inno ISCC.exe
           } else {
             python scripts/package_portable.py
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Release candidate regression and desktop smoke
-        if: steps.version.outputs.tag == 'v1.0.0-rc.1'
+        if: steps.version.outputs.tag == 'v1.0.0-rc.2'
         shell: pwsh
         run: |
           dotnet restore --locked-mode -p:NuGetAudit=true -p:NuGetAuditMode=all
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet test tests/PawPal.Foundation.Tests -c Release --no-restore
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ./scripts/windows-release-smoke.ps1 -Version '1.0.0-rc.1'
+          ./scripts/windows-release-smoke.ps1 -Version '1.0.0-rc.2'
       - name: Build offline browser demo
-        if: steps.version.outputs.tag == 'v0.9.0' || steps.version.outputs.tag == 'v1.0.0-rc.1'
+        if: steps.version.outputs.tag == 'v0.9.0' || steps.version.outputs.tag == 'v1.0.0-rc.2'
         env:
           TAG: ${{ steps.version.outputs.tag }}
         shell: pwsh
@@ -104,10 +104,10 @@ jobs:
           sums="PawPal-$TAG-checksums.sha256"
           (cd artifacts && sha256sum --check "$sums")
           files=("artifacts/$zip" "artifacts/$sums")
-          if [[ "$TAG" == v0.8.0 || "$TAG" == v0.9.0 || "$TAG" == v1.0.0-rc.1 ]]; then
+          if [[ "$TAG" == v0.8.0 || "$TAG" == v0.9.0 || "$TAG" == v1.0.0-rc.2 ]]; then
             files+=("artifacts/PawPal-$TAG-win-x64-setup.exe")
           fi
-          if [[ "$TAG" == v0.9.0 || "$TAG" == v1.0.0-rc.1 ]]; then
+          if [[ "$TAG" == v0.9.0 || "$TAG" == v1.0.0-rc.2 ]]; then
             files+=("artifacts/PawPal-demo.html")
           fi
           if gh release view "$TAG" --json isDraft --jq .isDraft > draft-status; then

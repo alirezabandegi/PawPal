@@ -40,7 +40,7 @@ After choosing a pet and naming them, use a corner preset or draw a custom space
 
 ## Download and first launch
 
-Use the per-user setup EXE or extract the complete portable ZIP and open `PawPal.exe`. Both packages include the runtime for offline use. The live browser demo includes adoption, care, a simulated desktop with two displays, and Pet Studio. Its browser settings and companion data stay local. The Public Beta release includes an earlier standalone preview you can open offline. [Installation and SHA-256 verification](docs/installation.md)
+Use the per-user setup EXE or extract the complete portable ZIP and open `PawPal.exe`. Both packages include the runtime for offline use. The live browser demo includes adoption, care, a simulated desktop with two displays, and Pet Studio. Its browser settings and companion data stay local. Use **Download offline demo** on the site to save a self-contained HTML copy. [Installation and SHA-256 verification](docs/installation.md)
 
 ## Milestones
 
@@ -56,6 +56,7 @@ Use the per-user setup EXE or extract the complete portable ZIP and open `PawPal
 | v0.8.0 | Performance & Stability |
 | v0.9.0 | Public Beta |
 | v1.0.0-rc.1 | Release Candidate |
+| v1.0.0-rc.2 | Companion Life |
 | v1.0.0 | Public Release |
 
 See the [roadmap](ROADMAP.md) for what each milestone covers.

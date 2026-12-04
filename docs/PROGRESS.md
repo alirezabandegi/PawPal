@@ -18,3 +18,7 @@ Updated 2026-12-04.
 - The Windows 11 client recorded 4.89% of one core and 178.5 MiB peak working set during a five-second reduced-motion sample with the dashboard visible. This is a short emulated-client measurement.
 - The [hosted browser demo](https://alirezabandegi.github.io/PawPal/) now has its own interactive virtual desktop. The release candidate download still contains its original, checksum-verified browser preview.
 - Stable v1.0.0 remains pending native Windows 11 x64 installer and desktop review, including mixed-DPI displays and pointer interactions, plus stable capture and package verification.
+
+## Companion life scope
+
+The v1.0.0-rc.2 source includes the twenty pre-stable additions. The WPF solution cross-builds with zero warnings and all 45 local automated tests pass. Offline Chromium checks covered profile switching and shared habitats, toy play, named layouts, scrapbook persistence, backup and restore, and the original demo workflows. The Windows-hosted packaging and expanded desktop smoke run are the next checks. Stable still requires native Windows 11 x64 multi-display and mixed-DPI verification and genuine release media.

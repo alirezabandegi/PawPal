@@ -11,13 +11,13 @@ const habitatForm = el('habitat-form');
 const storageKey = 'pawpal.browser.v1';
 const lists = {
   Coat: ['Original', 'Silver', 'Cocoa'],
-  Furniture: ['None', 'Cushion', 'ToyBasket'],
+  Furniture: ['None', 'Cushion', 'ToyBasket', 'ScratchingPost', 'DogBed', 'WindowPerch'],
   Personality: ['Curious', 'Gentle', 'Playful']
 };
 const actions = { Feed: 'Fed', Play: 'Played', Talk: 'Talked', Nap: 'Napped' };
 const frames = {
   idle: [780, 400, 140, 540, 700], walk: [105, 105, 105, 105, 105, 105],
-  sleep: [900, 650, 400, 650], eat: [220, 220, 220], greet: [230, 230, 250]
+  sleep: [900, 650, 400, 650], eat: [220, 220, 220], greet: [230, 230, 250], yawn: [220, 220, 220], nudge: [220, 220, 220], trick: [220, 220, 220]
 };
 const clean = (value, limit) => typeof value === 'string' && value.length <= limit && !/[\x00-\x1f\x7f-\x9f]/.test(value);
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -31,10 +31,10 @@ const defaults = {
   display: 0, regions: [preset('br'), preset('br')]
 };
 
-function readState() {
+function readState(savedFile) {
   const state = { ...defaults, care: defaultCare() };
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
+    const saved = savedFile ?? JSON.parse(localStorage.getItem(storageKey));
     if (!saved) return state;
     for (const [k, valid] of Object.entries({
       name: v => clean(v, 24), species: v => ['cat', 'dog'].includes(v), coat: v => lists.Coat.includes(v),
@@ -46,6 +46,7 @@ function readState() {
       if (valid(saved[k])) state[k] = saved[k];
     }
     for (const k of ['motion', 'topmost', 'pass', 'hidden']) if (typeof saved[k] === 'boolean') state[k] = saved[k];
+    state.life = readLife(saved.life);
     const c = saved.care;
     if (c && ['fullness', 'fun', 'energy'].every(k => Number.isFinite(c[k]) && c[k] >= 0 && c[k] <= 100)
       && Number.isFinite(c.updated) && Number.isFinite(c.adopted) && Number.isInteger(c.bond)
@@ -58,6 +59,7 @@ function readState() {
 }
 
 const state = readState();
+state.life ??= readLife();
 let storageFailed = false;
 function save() {
   try { localStorage.setItem(storageKey, JSON.stringify(state)); }
@@ -103,6 +105,8 @@ function renderCare(reply, changed = false) {
   el('care').hidden = !state.name;
   if (!state.name) return;
   const current = mood();
+  if (lastMood !== current && !isQuiet() && !focusEnd && performance.now() >= toyEnd)
+    react({ Sleepy: 'yawn', Bored: 'nudge', Hungry: 'eat', Happy: 'greet' }[current], 1200);
   el('mood').textContent = current;
   el('bond').textContent = `Bond · ${state.care.bond}`;
   if (reply || lastMood !== current) el('reply').textContent = reply ?? describe();
@@ -155,6 +159,7 @@ function interact(action) {
   c.bond = bond;
   c.journal = [{ when: now, action: actions[action] }, ...c.journal].slice(0, 12);
   renderCare(reply, true);
+  makeSound();
   save();
 }
 
@@ -196,21 +201,23 @@ function sprite(image, species, pose, frame, coat) {
   }
 }
 function paint(now) {
-  const moving = !state.motion && !focusEnd;
+  const moving = !state.motion && !isQuiet() && (!focusEnd || activity === "walk");
   const choices = el('species').value;
   const preview = el('pet');
   if (!el('dashboard').hidden && !preview.closest('.page').hidden) {
     preview.alt = choices === 'cat' ? 'Orange tabby' : 'Golden dog';
     sprite(preview, choices, 'idle', state.motion ? 0 : frameAt('idle', now), el('coat').value);
   }
-  const show = Boolean(state.name && !state.hidden && !editing && !exited && !pet.hidden);
+  const show = Boolean(state.name && !state.hidden && !editing && !exited && !(isQuiet() && state.life.quietHide));
+  pet.hidden = !show;
   const item = el('furniture');
-  item.hidden = !show || state.furniture === 'None';
+  item.hidden = !show || state.furniture === 'None' || state.life.room.length > 0;
   const region = state.regions[state.display];
   const { width, height } = desktopSize;
   const space = { x: width * region.x / 100, y: height * region.y / 100, w: width * region.w / 100, h: height * region.h / 100 };
   const furnishingWidth = item.hidden ? 0 : Math.min(44, space.w * .22);
-  const size = Math.min([48, 72, 96][state.size - 1], space.w - furnishingWidth, space.h);
+  const size = Math.min([48, 72, 96][state.size - 1], (sharedProfile() ? space.w / 2 : space.w) - furnishingWidth, space.h);
+  paintLife(show, space, size, now, moving);
   if (!show || size <= 0) return;
   if (!item.hidden) {
     item.dataset.item = state.furniture;
@@ -223,11 +230,18 @@ function paint(now) {
     if (activity === 'idle') react(Math.random() < .75 ? 'walk' : 'sleep', 4200, now);
     else react('idle', 2400, now);
   }
-  const travel = Math.max(0, space.w - size - furnishingWidth);
+  const travel = Math.max(0, (sharedProfile() ? space.w / 2 : space.w) - size - furnishingWidth);
   position = clamp(position, 0, travel);
   if (moving && activity === 'walk') {
-    position = clamp(position + direction * Math.min(now - lastFrame, 50) * (.02 + state.size * .012), 0, travel);
-    if (travel > 0 && (position === travel || position === 0)) {
+    const speed = Math.min(now - lastFrame, 50) * (.02 + state.size * .012);
+    const target = focusEnd ? travel : now < toyEnd ? clamp(toyTarget - space.x - size / 2, 0, travel) : null;
+    if (target !== null) direction = target < position ? -1 : 1;
+    if (target !== null && Math.abs(target - position) <= speed) {
+      position = target;
+      if (focusEnd) react('sleep', 5000);
+      else { react('trick', 1200); toyEnd = now + 250; }
+    } else position = clamp(position + direction * speed, 0, travel);
+    if (target === null && travel > 0 && (position === travel || position === 0)) {
       const byFurniture = position === travel;
       direction *= -1;
       const next = byFurniture && state.furniture === 'Cushion' ? 'sleep'
@@ -235,7 +249,7 @@ function paint(now) {
       react(next, next === 'sleep' ? 3500 : 1500, now);
     }
   }
-  const pose = focusEnd ? 'sleep' : activity;
+  const pose = focusEnd && activity !== 'walk' ? 'sleep' : activity;
   sprite(el('desktop-sprite'), state.species, pose, moving ? frameAt(pose, now - activityAt) : 0, state.coat);
   const transform = `translate(${space.x + position}px,${space.y + space.h - size}px) scaleX(${direction})`;
   if (pet.style.transform !== transform) pet.style.transform = transform;
@@ -255,13 +269,14 @@ function renderSettings() {
   el('tray').querySelector('[data-command="hide"]').textContent = el('visibility').textContent;
   el('tray').querySelector('[data-command="hide"]').disabled = !state.name;
   for (const action of Object.keys(actions)) el('tray').querySelector(`[data-command="${action}"]`).disabled = !state.name || exited;
-  el('adopt-button').textContent = state.name ? 'Save companion' : 'Welcome home';
+  el('adopt-button').textContent = el('species').value === state.species && state.name ? 'Save companion' : 'Welcome home';
   paint(performance.now());
 }
 function showPage(panel) {
   el('dashboard').hidden = false;
   document.querySelectorAll('[data-page]').forEach(button => button.setAttribute('aria-pressed', button.dataset.page === panel));
   document.querySelectorAll('[data-panel]').forEach(section => { section.hidden = section.dataset.panel !== panel; });
+  if (panel === 'life') renderLife();
 }
 function toggleTray(value) {
   el('tray').hidden = !value;
@@ -280,11 +295,22 @@ function toggleVisibility() {
 }
 function toggleFocus() {
   focusEnd = focusEnd ? 0 : performance.now() + 25 * 60000;
+  if (focusEnd) react(state.life.focus >= 2 && !state.motion ? "walk" : "sleep", 6000);
   refreshFocus(performance.now());
   message(focusEnd ? '25 minutes of quiet company.' : 'Focus session ended.');
 }
 function refreshFocus(now) {
-  if (focusEnd && now >= focusEnd) { focusEnd = 0; message('Focus session complete.'); }
+  if (focusEnd && now >= focusEnd) {
+    focusEnd = 0;
+    react('yawn', 1800);
+    if (state.name) {
+      state.life.focus = Math.min(9999, state.life.focus + 1);
+      if ([1, 3].includes(state.life.focus)) remember(state.life.focus === 1 ? 'First focus session' : 'Collar unlocked');
+      save();
+      renderLife();
+    }
+    message('Focus session complete. Time for a stretch.');
+  }
   const seconds = Math.max(0, Math.ceil((focusEnd - now) / 1000));
   const formatted = focusEnd ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '';
   if (el('focus-time').textContent !== formatted) el('focus-time').textContent = formatted;
@@ -387,18 +413,33 @@ el('apply-preset').onclick = () => {
 
 const choices = { species: 'species', name: 'name', coat: 'coat', personality: 'personality', favorite: 'favorite', greeting: 'greeting' };
 for (const [key, id] of Object.entries(choices)) el(id).value = state[key];
+el('species').addEventListener('change', () => {
+  const preferred = el('species').value === state.species ? state : state.life.other?.species === el('species').value ? state.life.other : null;
+  for (const [field, value] of Object.entries({ name: '', coat: 'Original', personality: 'Curious', favorite: 'Play', greeting: '' }))
+    el(field).value = preferred?.[field] ?? value;
+  renderSettings();
+});
 el('adopt').addEventListener('submit', event => {
   event.preventDefault();
   const species = el('species').value;
   const name = el('name').value.trim() || (species === 'dog' ? 'Biscuit' : 'Marmalade');
   if (!clean(name, 24)) { message('Choose a name without control characters.'); return; }
   updateCare();
-  if (!state.name || species !== state.species) state.care = defaultCare();
+  if (!state.name || species !== state.species) {
+    const incoming = state.life.other?.species === species ? state.life.other : null;
+    const outgoing = companionProfile();
+    Object.assign(state.life, incoming?.progress ?? freshProgress());
+    state.greeting = incoming?.greeting ?? '';
+    el('greeting').value = state.greeting;
+    state.life.other = outgoing;
+    state.care = incoming?.care ?? defaultCare();
+  }
   for (const key of ['coat', 'personality', 'favorite']) state[key] = el(key).value;
   Object.assign(state, { species, name, hidden: false });
   el('name').value = name;
   react('idle', 2400);
   renderCare(describe(), true);
+  renderLife();
   save();
   renderSettings();
   message(`${name} is home.`);
@@ -509,11 +550,321 @@ el('pack-file').addEventListener('change', async event => {
   }
 });
 
+function freshProgress() { return { focus: 0, toys: 0, accessory: 'None', memories: [] }; }
+function validProgress(value) {
+  const cleanProgress = freshProgress();
+  if (!value) return cleanProgress;
+  for (const key of ['focus', 'toys']) if (Number.isInteger(value[key])) cleanProgress[key] = clamp(value[key], 0, 9999);
+  if (value.accessory === 'Bandana' && cleanProgress.toys >= 3 || value.accessory === 'Collar' && cleanProgress.focus >= 3)
+    cleanProgress.accessory = value.accessory;
+  if (Array.isArray(value.memories)) cleanProgress.memories = value.memories.filter(item => item && clean(item.text, 120) && Number.isFinite(item.at)).slice(0, 12);
+  return cleanProgress;
+}
+function readLife(v) {
+  const result = { ...validProgress(v), gentle: false, share: false, quiet: false, quietHide: false, bubble: false, sounds: false,
+    start: '22:00', end: '07:00', volume: 35, other: null, habitats: [], reminders: [], room: [] };
+  if (!v) return result;
+  for (const key of ['gentle', 'share', 'quiet', 'quietHide', 'bubble', 'sounds']) result[key] = v[key] === true;
+  for (const key of ['start', 'end']) if (typeof v[key] === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v[key])) result[key] = v[key];
+  if (Number.isInteger(v.volume)) result.volume = clamp(v.volume, 0, 100);
+  if (Array.isArray(v.room)) result.room = readRoom(v.room);
+  if (Array.isArray(v.habitats)) result.habitats = v.habitats.filter(h => h && clean(h.name, 24)
+    && [0, 1].includes(h.display) && validRegion(h.region)).slice(0, 8).map(h => ({ ...h, room: readRoom(h.room) }));
+  if (Array.isArray(v.reminders)) result.reminders = v.reminders.filter(r => r && typeof r.time === 'string'
+    && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(r.time) && ['Feed', 'Play', 'Check in'].includes(r.type)).slice(0, 8);
+  const p = v.other;
+  if (p && clean(p.name, 24) && p.name && ['dog', 'cat'].includes(p.species)) {
+    const checked = readState({ ...p, life: null });
+    result.other = { name: checked.name, species: checked.species, coat: checked.coat, personality: checked.personality,
+      favorite: checked.favorite, greeting: checked.greeting, care: checked.care, progress: validProgress(p.progress) };
+  }
+  return result;
+}
+function readRoom(values) {
+  if (!Array.isArray(values)) return [];
+  return values.filter(r => r && lists.Furniture.slice(1).includes(r.item) && Number.isInteger(r.x) && r.x >= 0 && r.x <= 100).slice(0, 3);
+}
+let toyEnd = 0;
+let toyTarget = 0;
+let pairRestUntil = 0;
+let soundContext;
+let reminderKey = '';
+let pointerStart;
+let lastLifeFrame = 0;
+let roomSignature = '';
+const lifeMessage = text => { el('life-message').textContent = text; };
+function companionProfile() {
+  if (!state.name) return null;
+  const { name, species, coat, personality, favorite, greeting, care, life } = state;
+  return { name, species, coat, personality, favorite, greeting, care, progress: validProgress(life) };
+}
+function sharedProfile() { return state.life.share && state.life.other?.species !== state.species ? state.life.other : null; }
+function localTime(now = new Date()) { return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`; }
+function isQuiet() {
+  if (!state.life.quiet) return false;
+  const time = localTime();
+  const {start, end} = state.life;
+  return start < end ? time >= start && time < end : time >= start || time < end;
+}
+function remember(text) { state.life.memories = [{text, at: Date.now()}, ...state.life.memories].slice(0, 12); }
+function makeSound() {
+  if (!state.life.sounds || !state.life.volume || isQuiet() || focusEnd || !window.AudioContext) return;
+  try {
+    soundContext ??= new AudioContext();
+    void soundContext.resume().catch(() => {});
+    const oscillator = soundContext.createOscillator();
+    const gain = soundContext.createGain();
+    const start = soundContext.currentTime;
+    oscillator.frequency.value = state.species === 'cat' ? 420 : 195;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(state.life.volume / 800, start + .035);
+    gain.gain.linearRampToValueAtTime(0, start + .16);
+    oscillator.connect(gain).connect(soundContext.destination);
+    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+    oscillator.start();
+    oscillator.stop(start + .17);
+  } catch { /* Audio availability depends on the browser and device. */ }
+}
+function playWithToy(x) {
+  if (!state.name || state.hidden || exited || editing || focusEnd || isQuiet() || performance.now() < toyEnd) return;
+  updateCare();
+  if (state.care.energy < 15) { renderCare('I need a nap first.'); return; }
+  interact('Play');
+  state.life.toys = Math.min(9999, state.life.toys + 1);
+  if (state.life.toys === 1) remember(state.species === 'dog' ? 'First fetch' : 'First feather chase');
+  if (state.life.toys === 3) remember('Bandana unlocked');
+  const r = state.regions[state.display];
+  const width = desktopSize.width;
+  toyTarget = clamp(x ?? width * (r.x + r.w * .4) / 100, width * r.x / 100 + 8,
+    width * (r.x + r.w * (sharedProfile() ? .5 : 1)) / 100 - 8);
+  toyEnd = performance.now() + 4500;
+  pairRestUntil = sharedProfile() ? toyEnd + 3500 : 0;
+  react(state.motion ? 'trick' : 'walk', 4500);
+  save();
+  renderLife();
+}
+function paintLife(show, space, size, now, moving) {
+  const shared = sharedProfile();
+  const second = el('shared-pet');
+  second.hidden = !show || !shared;
+  if (!second.hidden) {
+    const motion = moving && now < toyEnd;
+    const pose = focusEnd || (now >= toyEnd && now < pairRestUntil) ? 'sleep' : motion ? 'nudge' : 'idle';
+    const width = Math.min(size, space.w / 2);
+    const offset = motion ? Math.abs(Math.sin(now / 680)) * Math.max(0, space.w / 2 - width) : 0;
+    Object.assign(second.style, { left: `${space.x + space.w / 2 + offset}px`, top: `${space.y + space.h - width}px`,
+      width: `${width}px`, height: `${width}px` });
+    sprite(second.querySelector('img'), shared.species, pose, moving ? frameAt(pose, now) : 0, shared.coat);
+  }
+  second.classList.toggle('on-top', state.topmost);
+  const toy = el('desktop-toy');
+  toy.hidden = !show || now >= toyEnd;
+  if (!toy.hidden) {
+    const left = clamp(toyTarget, space.x + 8, space.x + space.w - 8);
+    Object.assign(toy.style, { left: `${left - 7}px`, top: `${space.y + space.h - 16}px`, width: '14px', height: '14px' });
+    toy.dataset.species = state.species;
+  }
+  toy.classList.toggle('on-top', state.topmost);
+  pet.dataset.accessory = state.life.accessory;
+  const signature = JSON.stringify([show, space, state.life.room, state.topmost]);
+  if (signature !== roomSignature) {
+    roomSignature = signature;
+    desktop.querySelectorAll('.room-object').forEach(item => item.remove());
+    if (show) for (const item of state.life.room) {
+      const object = document.createElement('span');
+      object.className = state.topmost ? 'room-object on-top' : 'room-object';
+      object.textContent = item.item.replace(/([a-z])([A-Z])/g, '$1 $2');
+      const width = Math.min(92, space.w / 3);
+      Object.assign(object.style, { width: `${width}px`, left: `${space.x + (space.w - width) * item.x / 100}px`, top: `${space.y + space.h - 25}px` });
+      desktop.insertBefore(object, pet);
+    }
+  }
+  if (show && moving && now >= toyEnd && now - lastLifeFrame > 7000) {
+    const close = state.life.room.find(item => Math.abs(item.x / 100 * space.w - position) < 18);
+    if (close) {
+      lastLifeFrame = now;
+      react(['DogBed','Cushion'].includes(close.item) ? 'sleep' : close.item === 'ToyBasket' ? 'nudge' : 'trick', 1600);
+    }
+  }
+}
+function checkReminder() {
+  if (isQuiet() || focusEnd) return;
+  const today = new Date();
+  const time = localTime(today);
+  const key = today.toDateString() + time;
+  if (key === reminderKey) return;
+  const reminders = state.life.reminders.filter(item => item.time === time);
+  if (!reminders.length) return;
+  reminderKey = key;
+  const text = `${state.name} · ${reminders.map(item => item.type).join(', ')}`;
+  message(text);
+  if (state.life.bubble && !pet.hidden) {
+    const bubble = document.createElement('span');
+    bubble.className = 'room-object on-top';
+    const bounds = pet.getBoundingClientRect();
+    const host = desktop.getBoundingClientRect();
+    Object.assign(bubble.style, { left: `${Math.max(0, bounds.left - host.left - 10)}px`, top: `${Math.max(0, bounds.top - host.top - 28)}px` });
+    bubble.textContent = reminders.map(item => item.type).join(', ');
+    desktop.append(bubble);
+    setTimeout(() => bubble.remove(), 3500);
+  }
+}
+function renderLife() {
+  const p = state.life;
+  el('switch-pet').disabled = !p.other;
+  el('switch-pet').textContent = p.other ? `Switch to ${p.other.name}` : 'Switch companion';
+  el('play-toy').disabled = !state.name;
+  el('accessory').options[1].disabled = p.toys < 3;
+  el('accessory').options[2].disabled = p.focus < 3;
+  el('accessory').value = p.accessory;
+  el('unlocks').textContent = `Bandana ${Math.min(p.toys, 3)}/3 toy plays · Collar ${Math.min(p.focus, 3)}/3 focus sessions`;
+  el('scrapbook').replaceChildren(...p.memories.map(item => {
+    const row = document.createElement('li');
+    row.textContent = `${new Date(item.at).toLocaleDateString()} · ${item.text}`;
+    return row;
+  }));
+  el('saved-habitats').replaceChildren(...p.habitats.map((h, index) => new Option(h.name, index)));
+  el('load-room').disabled = p.habitats.length === 0;
+  el('reminders').replaceChildren(...p.reminders.map((item, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = `Remove ${item.time} ${item.type}`;
+    button.onclick = () => { p.reminders.splice(index, 1); save(); renderLife(); };
+    return button;
+  }));
+  for (const [index, select] of [...el('room-items').querySelectorAll('select')].entries()) {
+    select.value = p.room[index]?.item ?? 'None';
+    select.parentElement.nextElementSibling.querySelector('input').value = p.room[index]?.x ?? index * 50;
+  }
+}
+function restoreControls() {
+  for (const [key, id] of Object.entries(choices)) el(id).value = state[key];
+  for (const [key, id] of Object.entries({ display:'display',furniture:'furnishing',size:'size',theme:'theme',topmost:'topmost',pass:'click-through',motion:'motion' })) {
+    const field = el(id);
+    if (field.type === 'checkbox') field.checked = state[key];
+    else field.value = state[key];
+  }
+  refreshLifeFields();
+  renderSettings();
+  renderCare(describe(), true);
+  renderLife();
+}
+const lifeFields = { gentle:'gentle',share:'share-pets',quiet:'quiet',quietHide:'quiet-hide',start:'quiet-start',
+  end:'quiet-end',bubble:'bubble',sounds:'sounds',volume:'volume' };
+function refreshLifeFields() {
+  for (const [key, id] of Object.entries(lifeFields)) {
+    const field = el(id);
+    if (field.type === 'checkbox') field.checked = state.life[key];
+    else field.value = state.life[key];
+  }
+}
+function setupLife() {
+  refreshLifeFields();
+  for (const [key, id] of Object.entries(lifeFields)) {
+    const field = el(id);
+    field.onchange = () => {
+      if (field.type === 'time' && !field.value) { refreshLifeFields(); return; }
+      state.life[key] = field.type === 'checkbox' ? field.checked : key === 'volume' ? Number(field.value) : field.value;
+      save();
+      if (key === 'sounds') makeSound();
+    };
+  }
+  for (let index = 0; index < 3; index++) {
+    const label = document.createElement('label');
+    label.textContent = `Object ${index + 1}`;
+    const select = document.createElement('select');
+    select.replaceChildren(...lists.Furniture.map(name => new Option(name.replace(/([a-z])([A-Z])/g, '$1 $2'), name)));
+    label.append(select);
+    const location = document.createElement('label');
+    location.textContent = 'Position (%)';
+    const x = document.createElement('input');
+    Object.assign(x, { type: 'number', min: '0', max: '100' });
+    location.append(x);
+    el('room-items').append(label, location);
+  }
+  el('save-layout').onclick = () => {
+    const draft = [...el('room-items').querySelectorAll('select')].map(select =>
+      ({ item: select.value, x: select.parentElement.nextElementSibling.querySelector('input').valueAsNumber })).filter(r => r.item !== 'None');
+    if (readRoom(draft).length !== draft.length || new Set(draft.map(r => r.x)).size !== draft.length) {
+      lifeMessage('Give each object a different position between 0 and 100.'); return;
+    }
+    state.life.room = draft;
+    save(); lifeMessage('Room layout saved.');
+  };
+  el('switch-pet').onclick = () => {
+    const other = state.life.other;
+    if (!other) return;
+    const outgoing = companionProfile();
+    const { progress, ...profile } = other;
+    Object.assign(state, profile);
+    Object.assign(state.life, progress, { other: outgoing });
+    if (state.life.gentle) state.care.updated = Date.now();
+    save(); restoreControls();
+  };
+  el('play-toy').onclick = () => playWithToy();
+  pet.addEventListener('pointerdown', event => { pointerStart = event.clientX; pet.setPointerCapture(event.pointerId); });
+  pet.addEventListener('pointerup', event => {
+    if (pointerStart !== undefined && Math.abs(event.clientX - pointerStart) >= 5)
+      playWithToy(event.clientX - desktop.getBoundingClientRect().left);
+    pointerStart = undefined;
+  });
+  pet.addEventListener('pointercancel', () => { pointerStart = undefined; });
+  el('accessory').onchange = () => { state.life.accessory = el('accessory').value; save(); };
+  el('save-memory').onclick = () => {
+    const note = el('memory').value.trim();
+    if (!state.name || !note || !clean(note, 120)) { lifeMessage('Adopt a companion and enter a short memory.'); return; }
+    remember(note); el('memory').value = ''; save(); renderLife();
+  };
+  el('save-room').onclick = () => {
+    const name = el('habitat-name').value.trim();
+    const others = state.life.habitats.filter(h => h.name.toLowerCase() !== name.toLowerCase());
+    if (!clean(name, 24) || !name || others.length >= 8) { lifeMessage('Enter a habitat name. PawPal can keep up to eight.'); return; }
+    state.life.habitats = [...others, { name, room: state.life.room, display: state.display, region: state.regions[state.display] }];
+    save(); renderLife(); lifeMessage('Habitat saved.');
+  };
+  el('load-room').onclick = () => {
+    const habitat = state.life.habitats[Number(el('saved-habitats').value)];
+    if (!habitat) return;
+    state.display = habitat.display; state.regions[state.display] = habitat.region; state.life.room = habitat.room;
+    position = 0; save(); restoreControls();
+  };
+  el('save-reminder').onclick = () => {
+    const item = { time: el('reminder-time').value, type: el('reminder-type').value };
+    if (!item.time || state.life.reminders.length >= 8) { lifeMessage('Choose a time. PawPal can keep up to eight reminders.'); return; }
+    if (!state.life.reminders.some(r => r.time === item.time && r.type === item.type)) state.life.reminders.push(item);
+    save(); renderLife();
+  };
+  el('backup').onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ PawPalBrowserBackup: 1, profile: state }, null, 2)], {type:'application/json'}));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'PawPal-browser-backup.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  el('restore').onchange = async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 32768) throw new Error();
+      const backup = JSON.parse(await file.text());
+      if (backup?.PawPalBrowserBackup !== 1 || !backup.profile || !clean(backup.profile.name, 24)) throw new Error();
+      const restored = readState(backup.profile);
+      if (!confirm(`Replace browser companion data with the backup for ${restored.name || 'an empty habitat'}?`)) return;
+      Object.assign(state, restored);
+      if (state.life.gentle) state.care.updated = Date.now();
+      save(); restoreControls(); lifeMessage('Browser backup restored.');
+    } catch { lifeMessage('Choose a valid PawPal browser backup.'); }
+  };
+  renderLife();
+}
+
 new ResizeObserver(([entry]) => {
   desktopSize = entry.contentRect;
   paint(performance.now());
 }).observe(desktop);
+if (state.life.gentle) state.care.updated = Date.now();
 updateCare();
+setupLife();
 renderSettings();
 renderCare(undefined, true);
 if (state.name) message(`${state.name} is home.`);
@@ -537,4 +888,4 @@ document.addEventListener('visibilitychange', () => {
 });
 frameRequest = requestAnimationFrame(animate);
 setInterval(() => refreshFocus(performance.now()), 250);
-setInterval(() => { if (!exited && state.name) { updateCare(); renderCare(); } }, 15000);
+setInterval(() => { if (!exited && state.name) { updateCare(); renderCare(); checkReminder(); } }, 15000);

@@ -3,13 +3,15 @@ using PawPal.Core;
 
 namespace PawPal.Engine;
 
-public enum Activity { Idle, Walk, Sleep, Eat, Greet }
+public enum Activity { Idle, Walk, Sleep, Eat, Greet, Yawn, Nudge, Trick }
 
 public sealed class Companion(Random random)
 {
     private double remaining;
     private double offset;
     private int direction = 1;
+    private double? destination;
+    public bool Arrived { get; private set; }
     public Activity Activity { get; private set; }
     public bool FacingLeft => direction < 0;
 
@@ -23,7 +25,25 @@ public sealed class Companion(Random random)
         var item = HabitatInventory.PlaceItem(region, furniture);
         int travel = Math.Max(0, (item?.X ?? region.Right) - region.X - size);
         offset = Math.Clamp(offset, 0, travel);
-        if (!reducedMotion || Activity is Activity.Eat or Activity.Greet)
+        Arrived = false;
+        if (destination is { } target && !reducedMotion)
+        {
+            double end = Math.Clamp(target - region.X - size / 2.0, 0, travel);
+            double distance = end - offset;
+            if (Math.Abs(distance) <= 29 * scale * seconds)
+            {
+                offset = end;
+                destination = null;
+                Arrived = true;
+                React(Activity.Trick);
+            }
+            else
+            {
+                direction = Math.Sign(distance);
+                offset += direction * seconds * 29 * scale;
+            }
+        }
+        else if (!reducedMotion || Activity is Activity.Eat or Activity.Greet or Activity.Yawn or Activity.Nudge or Activity.Trick)
         {
             remaining -= seconds;
             if (remaining <= 0)
@@ -54,18 +74,27 @@ public sealed class Companion(Random random)
         remaining = 2.5;
         offset = 0;
         direction = 1;
+        destination = null;
     }
 
     public void React(Activity reaction)
     {
-        if (reaction is not (Activity.Eat or Activity.Greet))
+        if (reaction is not (Activity.Eat or Activity.Greet or Activity.Yawn or Activity.Nudge or Activity.Trick))
             throw new ArgumentOutOfRangeException(nameof(reaction));
+        destination = null;
         Activity = reaction;
         remaining = 1.8;
     }
 
+    public void Chase(int screenX)
+    {
+        destination = screenX;
+        Activity = Activity.Walk;
+    }
+
     public void Play()
     {
+        destination = null;
         Activity = Activity.Walk;
         direction = offset > 0 ? -1 : 1;
         remaining = 3;
@@ -73,6 +102,7 @@ public sealed class Companion(Random random)
 
     public void Rest()
     {
+        destination = null;
         Activity = Activity.Sleep;
         remaining = 10;
     }

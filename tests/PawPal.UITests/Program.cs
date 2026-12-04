@@ -129,6 +129,27 @@ try
     WaitFor(() => Desktop.HasStyles(overlay, Desktop.Transparent) && habitat.Contains(Desktop.Bounds(overlay)),
         "saved habitat and click-through style to be active after restart");
     Console.WriteLine("PASS  Name, habitat, and overlay preferences persist after process restart");
+    if (System.Diagnostics.FileVersionInfo.GetVersionInfo(executable).ProductVersion?.StartsWith("1.0.0-rc.2", StringComparison.Ordinal) == true)
+    {
+        ((SelectionItemPattern)Control(dashboard, "CatChoice").GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+        ((ValuePattern)Control(dashboard, "CompanionName").GetCurrentPattern(ValuePattern.Pattern)).SetValue("Test Cat");
+        Invoke(dashboard, "ApplyCompanion");
+        WaitFor(() => ReadPreferences() is { Name: "Test Cat", OtherPet.Name: petName }, "both species to be saved");
+        Invoke(dashboard, "CompanionSettings");
+        var settings = Window(app, "Companions, routines and backups");
+        Toggle(settings, "SharedHabitat");
+        WaitFor(() => ReadPreferences() is { SharedHabitat: true }, "shared habitat to save");
+        nint partner = 0;
+        WaitFor(() => (partner = Desktop.FindVisibleWindow(app.Id, "PawPal shared companion")) != 0, "the second companion");
+        var primaryBounds = Desktop.Bounds(OverlayWindow(app));
+        var partnerBounds = Desktop.Bounds(partner);
+        Assert(habitat.Contains(primaryBounds) && habitat.Contains(partnerBounds) && primaryBounds.Right <= partnerBounds.X,
+            "The shared companions exceeded their habitat or overlapped.");
+        Invoke(settings, "SwitchProfile");
+        WaitFor(() => ReadPreferences() is { Name: petName, OtherPet.Name: "Test Cat" }, "profile switch to save");
+        ((WindowPattern)settings.GetCurrentPattern(WindowPattern.Pattern)).Close();
+        Console.WriteLine("PASS  Windows settings dialog, two companions, shared bounds, and profile switching");
+    }
     if (hostedEvidence)
         MeasureProcess(app);
     return 0;

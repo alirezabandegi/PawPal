@@ -30,6 +30,7 @@ public sealed class SpriteAnimation
             Activity.Sleep => Sleep,
             Activity.Eat => Eat,
             Activity.Greet => Greet,
+            Activity.Yawn or Activity.Nudge or Activity.Trick => Eat,
             _ => throw new ArgumentOutOfRangeException(nameof(activity))
         };
         elapsedOnFrame += Math.Clamp(elapsed.TotalMilliseconds, 0, 250);

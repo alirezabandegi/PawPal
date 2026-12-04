@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace PawPal.Core;
 
 [JsonConverter(typeof(JsonStringEnumConverter<HabitatItem>))]
-public enum HabitatItem { None, Cushion, ToyBasket }
+public enum HabitatItem { None, Cushion, ToyBasket, ScratchingPost, DogBed, WindowPerch }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Coat>))]
 public enum Coat { Original, Silver, Cocoa }

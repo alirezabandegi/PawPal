@@ -131,6 +131,25 @@ def companion(species, pose, frame):
                (x + 5, y + 2), (x + 2, y + 5)], ROSE)
         if frame:
             draw.point((x - 3, y + 3), fill=LIGHT)
+    if pose == "yawn":
+        draw.ellipse((nose - 2, 29, nose + 3, 32 + frame), fill=EYE)
+        draw.line((28, 25, 30, 25), fill=EYE)
+        draw.point((14 - frame, 17 - frame), fill="#b49adf")
+    if pose == "nudge":
+        x = 33 + frame
+        draw.ellipse((x, 38, x + 7, 44), fill="#92d7b4", outline=INK)
+        draw.point((x + 2, 39), fill=LIGHT)
+    if pose == "trick":
+        if cat:
+            lifted = Image.new("RGBA", (48, 48))
+            lifted.alpha_composite(image, (0, -(1, 5, 2)[frame]))
+            image = lifted
+            draw = ImageDraw.Draw(image)
+            draw.line((19 - frame, 42, 30 + frame, 42), fill="#b49adf")
+        else:
+            draw.line((4, 17 - frame, 9 + frame, 16), fill="#b49adf", width=1)
+            draw.line((3, 13 + frame, 7, 12 + frame), fill=LIGHT, width=1)
+            draw.rectangle((38, 33, 41, 34 + frame), fill=ROSE)
     return image
 
 
@@ -154,7 +173,7 @@ if __name__ == "__main__":
     for species in ("cat", "dog"):
         directory = ROOT / "assets/pets" / species
         directory.mkdir(parents=True, exist_ok=True)
-        for pose, count in (("idle", 5), ("walk", 6), ("sleep", 4), ("eat", 3), ("greet", 3)):
+        for pose, count in (("idle", 5), ("walk", 6), ("sleep", 4), ("eat", 3), ("greet", 3), ("yawn", 3), ("nudge", 3), ("trick", 3)):
             for frame in range(count):
                 companion(species, pose, frame).save(directory / f"{pose}-{frame}.png")
     branding()

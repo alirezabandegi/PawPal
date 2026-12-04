@@ -20,6 +20,7 @@ internal partial class MainWindow : Window
     private readonly MainViewModel model;
     private bool syncing = true;
     private HabitatItem? studioFurniture;
+    private Species? draftSpecies;
     private readonly SpriteAnimation animation = new();
     private Species DraftSpecies => DogChoice.IsChecked == true ? Species.Dog : Species.Cat;
 
@@ -43,6 +44,7 @@ internal partial class MainWindow : Window
         model.ShowPreferences(settings);
         if (resetForm)
         {
+            draftSpecies = settings.Species;
             CompanionName.Text = settings.Name;
             CatChoice.IsChecked = settings.Species == Species.Cat;
             DogChoice.IsChecked = settings.Species == Species.Dog;
@@ -93,8 +95,22 @@ internal partial class MainWindow : Window
 
     private void PreviewSpecies(object sender, RoutedEventArgs e)
     {
-        if (!syncing)
-            model.ShowPreview(Sprites.Get(DraftSpecies, coat: DraftCoat));
+        if (syncing)
+            return;
+        if (draftSpecies != DraftSpecies)
+        {
+            var selection = DraftSpecies;
+            draftSpecies = selection;
+            var saved = selection == session.Settings.Species ? PetProfile.From(session.Settings) : session.Settings.OtherPet;
+            syncing = true;
+            CompanionName.Text = saved?.Name ?? "";
+            CoatChoice.SelectedIndex = (int)(saved?.Coat ?? Coat.Original);
+            TemperamentChoice.SelectedIndex = (int)(saved?.Care.Temperament ?? Temperament.Curious);
+            FavoriteChoice.SelectedIndex = (int)(saved?.Care.Favorite ?? CareMoment.Played);
+            StudioGreeting.Text = saved?.Greeting ?? "";
+            syncing = false;
+        }
+        model.ShowPreview(Sprites.Get(DraftSpecies, coat: DraftCoat));
     }
 
     private void ApplyCompanion(object sender, RoutedEventArgs e)
@@ -108,17 +124,17 @@ internal partial class MainWindow : Window
             return;
         }
 
-        bool isNew = session.Settings.Name.Length == 0 || session.Settings.Species != DraftSpecies;
-        var care = isNew ? new CareState { UpdatedAt = DateTimeOffset.UtcNow, AdoptedAt = DateTimeOffset.UtcNow } : Care.Advance(session.Settings.Care, DateTimeOffset.UtcNow);
+        var updated = session.ForAdoption(DraftSpecies, name, DateTimeOffset.UtcNow);
+        var care = updated.Care;
         care = care with { Temperament = (Temperament)TemperamentChoice.SelectedIndex, Favorite = (CareMoment)FavoriteChoice.SelectedIndex };
         if (!StudioPack.IsGreeting(StudioGreeting.Text))
         {
             model.ShowStatus("Use a greeting without line breaks or control characters.");
             return;
         }
-        session.Apply(session.Settings with
+        session.Apply(updated with
         {
-            Name = name, Species = DraftSpecies, Hidden = false,
+            Hidden = false,
             Care = care, Coat = DraftCoat, Greeting = StudioGreeting.Text,
             Furniture = studioFurniture ?? session.Settings.Furniture
         },
@@ -213,6 +229,8 @@ internal partial class MainWindow : Window
         session.EditHabitat(MonitorChoice.SelectedItem as DesktopMonitor);
 
     private void ToggleFocus(object sender, RoutedEventArgs e) => session.ToggleFocus();
+
+    private void OpenCompanionSettings(object sender, RoutedEventArgs e) => session.OpenLifeSettings();
 
     private void ToggleCompanion(object sender, RoutedEventArgs e) => session.ToggleVisibility();
 }

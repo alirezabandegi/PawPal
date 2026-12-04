@@ -67,7 +67,7 @@
                                 <TextBlock Text="{Binding CompanionHint}" Style="{StaticResource Secondary}"
                                            Margin="0,3,0,14"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                    <RadioButton x:Name="CatChoice" GroupName="Species" Content="_Cat" Checked="PreviewSpecies"/>
+                                    <RadioButton x:Name="CatChoice" AutomationProperties.AutomationId="CatChoice" GroupName="Species" Content="_Cat" Checked="PreviewSpecies"/>
                                     <RadioButton x:Name="DogChoice" AutomationProperties.AutomationId="DogChoice" GroupName="Species" Content="_Dog" Checked="PreviewSpecies"/>
                                 </StackPanel>
                                 <Label Target="{Binding ElementName=CompanionName}" Content="_Name" Padding="0,0,0,4"
@@ -144,9 +144,13 @@
                         <ComboBoxItem Content="Empty habitat"/>
                         <ComboBoxItem Content="Cushion"/>
                         <ComboBoxItem Content="Toy basket"/>
+                        <ComboBoxItem Content="Scratching post"/>
+                        <ComboBoxItem Content="Dog bed"/>
+                        <ComboBoxItem Content="Window perch"/>
                     </ComboBox>
                     <TextBlock Text="{Binding HabitatLabel}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
                     <Border Height="1" Background="{DynamicResource Stroke}" Margin="0,4,0,14"/>
+                    <Button Content="Companions, routines and backups…" AutomationProperties.AutomationId="CompanionSettings" Click="OpenCompanionSettings" HorizontalAlignment="Left" Margin="0,6,0,10"/>
                     <Expander Header="Pet Studio" Foreground="{DynamicResource Quiet}" Margin="0,0,0,12">
                         <StackPanel Margin="0,6,0,4">
                             <Label Target="{Binding ElementName=StudioGreeting}" Content="Custom _greeting" Padding="0,0,0,4"

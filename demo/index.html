@@ -10,7 +10,7 @@
   <script src="preview.js" defer></script>
 </head>
 <body>
-  <header class="mast"><a class="wordmark" href="./">PawPal<span>.</span></a><span class="muted">Browser demo</span><a class="download" href="https://github.com/alirezabandegi/PawPal/releases">Get the Windows app</a></header>
+  <header class="mast"><a class="wordmark" href="./">PawPal<span>.</span></a><span class="muted">Browser demo</span><a class="download" href="PawPal-demo.html" download>Download offline demo</a><a href="https://github.com/alirezabandegi/PawPal/releases">Windows app</a></header>
   <main>
     <div class="intro"><h1>Your pet. Your desktop.</h1><p>Adopt a companion, make it a home, and see how PawPal feels on a simulated desktop.</p></div>
     <div class="workspace">
@@ -21,6 +21,8 @@
           <div id="sample" class="sample" hidden><div class="sample-title">Notes<button id="sample-close" aria-label="Close notes" type="button">×</button></div><textarea aria-label="Sample notes" placeholder="Try clicking or typing here."></textarea></div>
           <div id="habitat-guide" class="habitat-guide" hidden></div>
           <div id="furniture" aria-hidden="true" hidden></div>
+          <div id="shared-pet" aria-hidden="true" hidden><img alt=""></div>
+          <div id="desktop-toy" aria-hidden="true" hidden></div>
           <button id="desktop-pet" aria-label="Open companion controls" type="button" hidden><img id="desktop-sprite" alt=""></button>
           <div id="editor" class="editor" hidden aria-label="Habitat drawing area"></div>
         </div>
@@ -35,7 +37,7 @@
       </section>
       <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
         <header class="panel-top"><h2 id="dashboard-title">PawPal</h2><button id="close-dashboard" aria-label="Close dashboard" type="button">×</button></header>
-        <div class="tabs" aria-label="Dashboard sections"><button type="button" aria-pressed="true" data-page="pet">Companion</button><button type="button" aria-pressed="false" data-page="room">Desktop</button><button type="button" aria-pressed="false" data-page="studio">Pet Studio</button></div>
+        <div class="tabs" aria-label="Dashboard sections"><button type="button" aria-pressed="true" data-page="pet">Companion</button><button type="button" aria-pressed="false" data-page="room">Desktop</button><button type="button" aria-pressed="false" data-page="studio">Pet Studio</button><button type="button" aria-pressed="false" data-page="life">Routines</button></div>
         <div class="page" data-panel="pet">
           <div class="portrait"><img id="pet" src="../assets/pets/cat/idle-0.png" alt="Orange tabby"></div>
           <form id="adopt"><div class="fields">
@@ -55,7 +57,7 @@
         </div>
         <div class="page" data-panel="room" hidden>
           <h3>Desktop habitat</h3>
-          <div class="fields"><label>Corner preset <select id="corner"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option></select></label><label>Furniture <select id="furnishing"><option value="None">Empty habitat</option><option>Cushion</option><option value="ToyBasket">Toy basket</option></select></label></div>
+          <div class="fields"><label>Corner preset <select id="corner"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option></select></label><label>Furniture <select id="furnishing"><option value="None">Empty habitat</option><option>Cushion</option><option value="ToyBasket">Toy basket</option><option value="ScratchingPost">Scratching post</option><option value="DogBed">Dog bed</option><option value="WindowPerch">Window perch</option></select></label></div>
           <div class="actions"><button id="apply-preset" type="button">Apply preset</button><button id="draw-habitat" type="button">Draw habitat</button></div>
           <h3>Desktop settings</h3>
           <div class="fields"><label>Pet size <select id="size"><option value="1">Small</option><option value="2">Medium</option><option value="3">Large</option></select></label><label>Theme <select id="theme"><option value="Cozy">Cozy dark</option><option value="Dawn">Dawn light</option><option value="HighContrast">High contrast</option></select></label></div>
@@ -68,6 +70,27 @@
           <label>Custom greeting <input id="greeting" maxlength="100"></label>
           <div class="actions"><button id="save-greeting" type="button" class="primary">Save greeting</button><label class="file-button">Import pack<input id="pack-file" type="file" accept=".json,application/json"></label><button id="export" type="button">Export pack</button></div>
           <p id="studio-message" role="status"></p>
+        </div>
+        <div class="page" data-panel="life" hidden>
+          <h3>Companions</h3>
+          <div class="actions"><button id="switch-pet" type="button">Switch companion</button><button id="play-toy" type="button">Play with a toy</button></div>
+          <div class="toggles"><label><input id="share-pets" type="checkbox"> Share habitat</label><label><input id="gentle" type="checkbox"> Pause care while away</label></div>
+          <label>Accessory <select id="accessory"><option>None</option><option>Bandana</option><option>Collar</option></select></label>
+          <p id="unlocks" class="muted"></p>
+          <label>New memory <input id="memory" maxlength="120"></label><button id="save-memory" type="button">Save memory</button>
+          <ul id="scrapbook"></ul>
+          <h3>Quiet hours and reminders</h3>
+          <div class="toggles"><label><input id="quiet" type="checkbox"> Quiet hours</label><label><input id="quiet-hide" type="checkbox"> Hide during quiet hours</label><label><input id="bubble" type="checkbox"> Bubble reminders</label></div>
+          <div class="fields"><label>Quiet starts <input id="quiet-start" type="time"></label><label>Quiet ends <input id="quiet-end" type="time"></label>
+          <label>Reminder time <input id="reminder-time" type="time" value="18:00"></label><label>Reminder <select id="reminder-type"><option>Feed</option><option>Play</option><option>Check in</option></select></label></div>
+          <button id="save-reminder" type="button">Add reminder</button><div id="reminders" class="actions"></div>
+          <div class="toggles"><label><input id="sounds" type="checkbox"> Pet sounds</label><label>Volume <input id="volume" type="range" min="0" max="100"></label></div>
+          <h3>Saved habitats</h3>
+          <div class="fields"><label>Habitat name <input id="habitat-name" maxlength="24"></label><label>Saved habitat <select id="saved-habitats"></select></label></div>
+          <div class="actions"><button id="save-room" type="button">Save habitat</button><button id="load-room" type="button">Use saved habitat</button></div>
+          <h3>Room layout</h3><div id="room-items" class="fields"></div><button id="save-layout" type="button">Save room layout</button>
+          <h3>Backups</h3><div class="actions"><button id="backup" type="button">Export full backup</button><label class="file-button">Restore backup<input id="restore" type="file" accept=".json,application/json"></label></div>
+          <p id="life-message" role="status"></p>
         </div>
       </section>
     </div>

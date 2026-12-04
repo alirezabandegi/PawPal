@@ -14,6 +14,7 @@ Each line is a distinct release. Build the feature milestones in order through v
 | v0.8.0 | Performance & Stability · prerelease | Measured performance, desktop and data reliability, offline testing, and the installer. |
 | v0.9.0 | Public Beta · prerelease | Feature completion, reviewed localization and accessibility, verified installation and upgrade, and public browser demo. |
 | v1.0.0-rc.1 | Release Candidate · prerelease | Feature freeze and final Windows, privacy, licensing, security, and artifact regression checks. |
+| v1.0.0-rc.2 | Companion life · prerelease | Full local backups, two profiles and shared play, moods and habits, saved rooms and furniture, gentle care, schedules, scrapbook, accessories, and the downloadable demo. |
 | v1.0.0 | Stable | Complete offline product with verified installer, portable ZIP, public demo, documentation, and genuine release media. |
 
 Additional release candidates and patch versions can follow when a published build needs a correction. See [the release procedure](docs/releasing.md).
