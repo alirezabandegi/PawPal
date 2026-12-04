@@ -27,6 +27,7 @@ internal sealed class CompanionSession : IDisposable
     private readonly Companion companion = new(Random.Shared);
     private readonly SpriteAnimation animation = new();
     private readonly Overlay overlay;
+    private readonly Overlay furnitureOverlay;
     private readonly DispatcherTimer tick;
     private readonly DispatcherTimer monitorTick;
     private readonly Forms.NotifyIcon tray;
@@ -56,6 +57,7 @@ internal sealed class CompanionSession : IDisposable
         Icon = new Drawing.Icon(iconStream);
         Dashboard = new(this, model);
         overlay = new(Open) { Icon = Icon.ToBitmapSource() };
+        furnitureOverlay = new(Open, furniture: true);
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open PawPal", null, (_, _) => Open());
         hideItem = new Forms.ToolStripMenuItem("Hide companion", null, (_, _) => ToggleVisibility());
@@ -237,6 +239,7 @@ internal sealed class CompanionSession : IDisposable
         bool dashboardWasVisible = Dashboard.IsVisible;
         Dashboard.Hide();
         overlay.Hide();
+        furnitureOverlay.Hide();
         try
         {
             editor = new HabitatEditor(monitor, ResolveRegion(monitor), Settings);
@@ -274,15 +277,22 @@ internal sealed class CompanionSession : IDisposable
         {
             if (overlay.IsVisible)
                 overlay.Hide();
+            if (furnitureOverlay.IsVisible)
+                furnitureOverlay.Hide();
             tick.Interval = TimeSpan.FromMilliseconds(250);
             return;
         }
 
         bool reduce = Settings.ReducedMotion;
-        var position = companion.Step(ResolveRegion(monitor), Settings.SpriteScale, elapsed, reduce);
+        var region = ResolveRegion(monitor);
+        var position = companion.Step(region, Settings.SpriteScale, elapsed, reduce, Settings.Furniture);
         int frame = animation.Advance(companion.Activity, elapsed, reduce);
         try
         {
+            if (HabitatInventory.PlaceItem(region, Settings.Furniture) is { } item)
+                furnitureOverlay.RenderFurniture(item, Settings.Furniture, Settings.AlwaysOnTop);
+            else if (furnitureOverlay.IsVisible)
+                furnitureOverlay.Hide();
             overlay.Render(Settings, position, companion.Activity, frame, companion.FacingLeft);
             tick.Interval = TimeSpan.FromMilliseconds(reduce ? 250 : companion.Activity == Activity.Walk ? 33 : 100);
         }
@@ -290,6 +300,7 @@ internal sealed class CompanionSession : IDisposable
         {
             failedOverlay = true;
             overlay.Hide();
+            furnitureOverlay.Hide();
             model.ShowStatus("Windows could not place the companion. Choose a habitat or change a desktop setting to retry.");
         }
     }

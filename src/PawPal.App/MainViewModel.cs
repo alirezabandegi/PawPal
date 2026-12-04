@@ -17,7 +17,7 @@ internal sealed class MainViewModel : INotifyPropertyChanged
     public string CareMeters { get; private set; } = "";
     public string Dialogue { get; private set; } = "";
     public string Status { get; private set; } = "Choose your first desktop companion.";
-    public BitmapImage? Preview { get; private set; }
+    public BitmapSource? Preview { get; private set; }
     public IReadOnlyList<DesktopMonitor> Monitors { get; private set; } = [];
     public string CompanionHeading => preferences.Name.Length == 0 ? "Meet your companion" : preferences.Name;
     public string CompanionAction => preferences.Name.Length == 0 ? "_Welcome home" : "_Save companion";
@@ -52,7 +52,7 @@ internal sealed class MainViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new(nameof(Status)));
     }
 
-    public void ShowPreview(BitmapImage preview)
+    public void ShowPreview(BitmapSource preview)
     {
         if (ReferenceEquals(Preview, preview))
             return;

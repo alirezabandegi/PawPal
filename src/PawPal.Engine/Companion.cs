@@ -13,14 +13,15 @@ public sealed class Companion(Random random)
     public Activity Activity { get; private set; }
     public bool FacingLeft => direction < 0;
 
-    public PixelRect Step(PixelRect region, int scale, TimeSpan elapsed, bool reducedMotion)
+    public PixelRect Step(PixelRect region, int scale, TimeSpan elapsed, bool reducedMotion, HabitatItem furniture = HabitatItem.None)
     {
         int size = Habitat.SpriteSize * scale;
         if (size <= 0 || size > region.Width || size > region.Height)
             throw new ArgumentOutOfRangeException(nameof(scale));
 
         double seconds = Math.Clamp(elapsed.TotalSeconds, 0, 0.25);
-        int travel = region.Width - size;
+        var item = HabitatInventory.PlaceItem(region, furniture);
+        int travel = Math.Max(0, (item?.X ?? region.Right) - region.X - size);
         offset = Math.Clamp(offset, 0, travel);
         if (!reducedMotion)
         {
@@ -33,8 +34,13 @@ public sealed class Companion(Random random)
                 offset = Math.Clamp(offset + direction * seconds * 29 * scale, 0, travel);
                 if (offset is 0 || offset >= travel)
                 {
-                    Activity = Activity.Idle;
-                    remaining = 1;
+                    if (furniture == HabitatItem.Cushion && offset >= travel)
+                        Rest();
+                    else
+                    {
+                        Activity = Activity.Idle;
+                        remaining = furniture == HabitatItem.ToyBasket && offset >= travel ? 3 : 1;
+                    }
                 }
             }
         }

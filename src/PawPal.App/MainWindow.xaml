@@ -73,6 +73,13 @@
                                 <Label Target="{Binding ElementName=CompanionName}" Content="_Name" Padding="0,0,0,4"
                                        Foreground="{StaticResource Quiet}"/>
                                 <TextBox x:Name="CompanionName" AutomationProperties.AutomationId="CompanionName" MaxLength="24"/>
+                                <Label Target="{Binding ElementName=CoatChoice}" Content="_Coat" Padding="0,10,0,4"
+                                       Foreground="{StaticResource Quiet}"/>
+                                <ComboBox x:Name="CoatChoice" SelectedIndex="0" SelectionChanged="PreviewSpecies">
+                                    <ComboBoxItem Content="Original"/>
+                                    <ComboBoxItem Content="Silver"/>
+                                    <ComboBoxItem Content="Cocoa"/>
+                                </ComboBox>
                                 <Label Target="{Binding ElementName=TemperamentChoice}" Content="_Personality" Padding="0,10,0,4"
                                        Foreground="{StaticResource Quiet}"/>
                                 <ComboBox x:Name="TemperamentChoice" SelectedIndex="0">
@@ -121,6 +128,13 @@
                         <Button Content="Apply _preset" AutomationProperties.AutomationId="ApplyPreset" Click="ApplyPreset" Margin="0,0,8,8"/>
                         <Button Content="_Draw habitat" AutomationProperties.AutomationId="EditHabitat" Click="EditHabitat" Margin="0,0,0,8"/>
                     </WrapPanel>
+                    <Label Target="{Binding ElementName=FurnitureChoice}" Content="Habitat _furniture" Padding="0,0,0,4"
+                           Foreground="{StaticResource Quiet}"/>
+                    <ComboBox x:Name="FurnitureChoice" SelectedIndex="0" SelectionChanged="SettingsChanged" Margin="0,0,0,10">
+                        <ComboBoxItem Content="Empty habitat"/>
+                        <ComboBoxItem Content="Cushion"/>
+                        <ComboBoxItem Content="Toy basket"/>
+                    </ComboBox>
                     <TextBlock Text="{Binding HabitatLabel}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
                     <Border Height="1" Background="{StaticResource Stroke}" Margin="0,4,0,14"/>
                     <TextBlock Text="Desktop settings" Style="{StaticResource Section}"/>

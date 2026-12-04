@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.0 · Little Worlds
+
+- Two habitat furniture items with bounded movement and distinct reactions.
+- Three coats for both companions, with a live preview and local persistence.
+
 ## v0.2.0 · Living Companions
 
 - Care actions, three personalities, local dialogue, and a dashboard for mood and needs.

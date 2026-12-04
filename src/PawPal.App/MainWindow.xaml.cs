@@ -18,6 +18,8 @@ internal partial class MainWindow : Window
     private readonly SpriteAnimation animation = new();
     private Species DraftSpecies => DogChoice.IsChecked == true ? Species.Dog : Species.Cat;
 
+    private Coat DraftCoat => (Coat)Math.Max(0, CoatChoice.SelectedIndex);
+
     public MainWindow(CompanionSession session, MainViewModel model)
     {
         this.session = session;
@@ -25,7 +27,7 @@ internal partial class MainWindow : Window
         InitializeComponent();
         DataContext = model;
         UpdatePreferences(resetForm: true);
-        model.ShowPreview(Sprites.Get(DraftSpecies));
+        model.ShowPreview(Sprites.Get(DraftSpecies, coat: DraftCoat));
         Icon = session.Icon.ToBitmapSource();
     }
 
@@ -40,7 +42,9 @@ internal partial class MainWindow : Window
             CatChoice.IsChecked = settings.Species == Species.Cat;
             DogChoice.IsChecked = settings.Species == Species.Dog;
             TemperamentChoice.SelectedIndex = (int)settings.Care.Temperament;
+            CoatChoice.SelectedIndex = (int)settings.Coat;
         }
+        FurnitureChoice.SelectedIndex = (int)settings.Furniture;
         SizeChoice.SelectedIndex = settings.SpriteScale - 1;
         MotionChoice.IsChecked = settings.ReducedMotion;
         TopChoice.IsChecked = settings.AlwaysOnTop;
@@ -64,7 +68,7 @@ internal partial class MainWindow : Window
         {
             int frame = animation.Advance(Activity.Idle, elapsed,
                 session.Settings.ReducedMotion);
-            model.ShowPreview(Sprites.Get(DraftSpecies, Activity.Idle, frame));
+            model.ShowPreview(Sprites.Get(DraftSpecies, Activity.Idle, frame, DraftCoat));
         }
     }
 
@@ -81,7 +85,7 @@ internal partial class MainWindow : Window
     private void PreviewSpecies(object sender, RoutedEventArgs e)
     {
         if (!syncing)
-            model.ShowPreview(Sprites.Get(DraftSpecies));
+            model.ShowPreview(Sprites.Get(DraftSpecies, coat: DraftCoat));
     }
 
     private void ApplyCompanion(object sender, RoutedEventArgs e)
@@ -98,7 +102,7 @@ internal partial class MainWindow : Window
         bool isNew = session.Settings.Name.Length == 0 || session.Settings.Species != DraftSpecies;
         var care = isNew ? new CareState { UpdatedAt = DateTimeOffset.UtcNow } : Care.Advance(session.Settings.Care, DateTimeOffset.UtcNow);
         care = care with { Temperament = (Temperament)TemperamentChoice.SelectedIndex };
-        session.Apply(session.Settings with { Name = name, Species = DraftSpecies, Hidden = false, Care = care },
+        session.Apply(session.Settings with { Name = name, Species = DraftSpecies, Hidden = false, Care = care, Coat = DraftCoat },
             $"{name} is home. You can draw a habitat or choose a corner preset.", resetCompanion: true);
     }
 
@@ -115,6 +119,7 @@ internal partial class MainWindow : Window
         session.Apply(session.Settings with
         {
             SpriteScale = SizeChoice.SelectedIndex + 1,
+            Furniture = (HabitatItem)FurnitureChoice.SelectedIndex,
             ReducedMotion = MotionChoice.IsChecked == true,
             AlwaysOnTop = TopChoice.IsChecked == true,
             ClickThrough = ThroughChoice.IsChecked == true
