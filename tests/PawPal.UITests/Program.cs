@@ -10,13 +10,17 @@ using PawPal.UITests;
 const string petName = "Foundation Test Dog";
 const string overlayTitle = "PawPal companion";
 
-if (args.Length != 1)
+const string evidenceArgument = "--hosted-evidence";
+bool hostedEvidence = args.Length == 2 && args[1] == evidenceArgument
+    && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
+if (args.Length != 1 && !hostedEvidence)
 {
     Console.Error.WriteLine("Usage: PawPal.UITests <path to extracted PawPal.exe>");
     return 2;
 }
 
-if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) || RuntimeInformation.OSArchitecture != Architecture.X64
+if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) || (RuntimeInformation.OSArchitecture != Architecture.X64
+        && !(hostedEvidence && RuntimeInformation.OSArchitecture == Architecture.Arm64))
     || !Environment.UserInteractive || Process.GetCurrentProcess().SessionId == 0)
 {
     Console.Error.WriteLine("Run the smoke test in a signed-in Windows 11 x64 desktop session.");
@@ -78,18 +82,28 @@ try
     }
     Console.WriteLine("PASS  Habitat editor opens and saves, with bounded native overlay geometry and styles");
 
+    Invoke(dashboard, "CarePlay");
     VerifyMotion(overlay, habitat, expectMovement: true);
+    if (hostedEvidence)
+        CaptureEvidence(app, dashboard, windowAnimations: false, expectMotion: true);
     Console.WriteLine("PASS  The pet moves with Windows Animation effects off");
     Toggle(dashboard, "MotionChoice");
     WaitFor(() => ReadPreferences() is { ReducedMotion: true }, "reduced motion to save");
     Thread.Sleep(500);
     VerifyMotion(overlay, habitat, expectMovement: false);
+    if (hostedEvidence)
+        CaptureEvidence(app, dashboard, windowAnimations: false, expectMotion: false);
 
     Desktop.SetClientAnimations(true);
     VerifyMotion(overlay, habitat, expectMovement: false);
+    if (hostedEvidence)
+        CaptureEvidence(app, dashboard, windowAnimations: true, expectMotion: false);
     Toggle(dashboard, "MotionChoice");
     WaitFor(() => ReadPreferences() is { ReducedMotion: false }, "normal motion to save");
+    Invoke(dashboard, "CarePlay");
     VerifyMotion(overlay, habitat, expectMovement: true);
+    if (hostedEvidence)
+        CaptureEvidence(app, dashboard, windowAnimations: true, expectMotion: true);
     Console.WriteLine("PASS  PawPal’s motion preference controls movement at both Windows settings");
 
     Invoke(dashboard, "CareFeed");
@@ -115,6 +129,8 @@ try
     WaitFor(() => Desktop.HasStyles(overlay, Desktop.Transparent) && habitat.Contains(Desktop.Bounds(overlay)),
         "saved habitat and click-through style to be active after restart");
     Console.WriteLine("PASS  Name, habitat, and overlay preferences persist after process restart");
+    if (hostedEvidence)
+        MeasureProcess(app);
     return 0;
 }
 catch (Exception error)
@@ -196,6 +212,59 @@ static void VerifyMotion(nint overlay, PixelRect habitat, bool expectMovement)
         Thread.Sleep(40);
     }
     Assert(!expectMovement, "The pet did not move while PawPal's Reduce pet motion was off.");
+}
+
+static void CaptureEvidence(Process process, AutomationElement dashboard, bool windowAnimations, bool expectMotion)
+{
+    Directory.CreateDirectory("windows-evidence");
+    var preview = dashboard.FindFirst(TreeScope.Descendants,
+        new PropertyCondition(AutomationElement.NameProperty, "Preview of the selected companion"))
+        ?? throw new InvalidOperationException("The dashboard preview is missing.");
+    nint handle = Desktop.FindVisibleWindow(process.Id, "PawPal");
+    if (!Desktop.TryForeground(handle))
+        throw new InvalidOperationException("The dashboard is not the foreground window for evidence capture.");
+
+    var rectangle = preview.Current.BoundingRectangle;
+    var previewBounds = new PixelRect((int)rectangle.Left, (int)rectangle.Top, (int)rectangle.Width, (int)rectangle.Height);
+    Assert(Desktop.Bounds(handle).Contains(previewBounds) && previewBounds.Width > 0 && previewBounds.Height > 0,
+        "The preview is outside the visible dashboard.");
+
+    byte[] initial = Desktop.CopyPng(previewBounds);
+    var watch = Stopwatch.StartNew();
+    bool changed = false;
+    while (watch.Elapsed < TimeSpan.FromSeconds(4))
+    {
+        if (!initial.AsSpan().SequenceEqual(Desktop.CopyPng(previewBounds)))
+        {
+            changed = true;
+            break;
+        }
+        Thread.Sleep(125);
+    }
+    Assert(changed == expectMotion, expectMotion
+        ? "The dashboard preview did not animate."
+        : "The dashboard preview changed with Reduce pet motion enabled.");
+    string windows = windowAnimations ? "on" : "off";
+    string motion = expectMotion ? "animated" : "still";
+    File.WriteAllBytes(Path.Combine("windows-evidence", $"windows-{windows}-pawpal-{motion}.png"),
+        Desktop.CopyPng(Desktop.Bounds(handle)));
+    Console.WriteLine($"PASS  Dashboard preview {motion} with Windows Animation effects {windows}");
+}
+
+static void MeasureProcess(Process process)
+{
+    process.Refresh();
+    var startCpu = process.TotalProcessorTime;
+    long maxWorkingSet = process.WorkingSet64;
+    var timer = Stopwatch.StartNew();
+    while (timer.Elapsed < TimeSpan.FromSeconds(5))
+    {
+        Thread.Sleep(250);
+        process.Refresh();
+        maxWorkingSet = Math.Max(maxWorkingSet, process.WorkingSet64);
+    }
+    double oneCorePercent = (process.TotalProcessorTime - startCpu).TotalSeconds / timer.Elapsed.TotalSeconds * 100;
+    Console.WriteLine($"PERF  Reduced-motion desktop and visible dashboard, 5 s: {oneCorePercent:F2}% of one core, {maxWorkingSet / 1048576d:F1} MiB max working set.");
 }
 
 static nint OverlayWindow(Process process)

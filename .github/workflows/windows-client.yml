@@ -1,0 +1,56 @@
+name: PawPal Windows 11 client validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/windows-client.yml
+      - tests/PawPal.UITests/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    if: github.repository == 'alirezabandegi/PawPal' && github.ref == 'refs/heads/main'
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - name: Validate published x64 portable on Windows 11 emulation
+        shell: pwsh
+        env:
+          TAG: v1.0.0-rc.1
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-CimInstance Win32_OperatingSystem | Format-List Caption,Version,OSArchitecture
+          $asset = "PawPal-$env:TAG-win-x64-portable.zip"
+          $hashes = "PawPal-$env:TAG-checksums.sha256"
+          $location = Join-Path $env:RUNNER_TEMP PawPal
+          $url = "https://github.com/alirezabandegi/PawPal/releases/download/$env:TAG"
+          Invoke-WebRequest "$url/$asset" -OutFile $asset
+          Invoke-WebRequest "$url/$hashes" -OutFile $hashes
+          $expected = (Get-Content $hashes | Where-Object { $_.EndsWith("  $asset") }).Substring(0, 64)
+          if ((Get-FileHash $asset).Hash -ine $expected) { throw 'Portable checksum mismatch.' }
+          Expand-Archive -LiteralPath $asset -DestinationPath $location
+          $exe = Join-Path $location PawPal.exe
+          $rule = New-NetFirewallRule -DisplayName 'PawPal portable QA' -Direction Outbound -Action Block -Program $exe
+          try {
+            dotnet run --project tests/PawPal.UITests -c Release -- $exe --hosted-evidence
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          finally {
+            $rule | Remove-NetFirewallRule
+          }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: windows-11-release-candidate-evidence
+          if-no-files-found: warn
+          path: windows-evidence/*.png

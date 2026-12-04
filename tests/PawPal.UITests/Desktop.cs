@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.ComponentModel;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using PawPal.Core;
@@ -13,6 +16,25 @@ internal static class Desktop
     internal const int ToolWindow = 0x00000080;
     internal const int Transparent = 0x00000020;
     private const int ExtendedStyle = -20;
+
+    internal static bool TryForeground(nint handle)
+    {
+        if (handle == 0)
+            return false;
+        if (GetForegroundWindow() != handle)
+            SetForegroundWindow(handle);
+        return GetForegroundWindow() == handle;
+    }
+
+    internal static byte[] CopyPng(PixelRect bounds)
+    {
+        using var bitmap = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppArgb);
+        using (var graphics = Graphics.FromImage(bitmap))
+            graphics.CopyFromScreen(bounds.X, bounds.Y, 0, 0, new Size(bounds.Width, bounds.Height));
+        using var output = new MemoryStream();
+        bitmap.Save(output, ImageFormat.Png);
+        return output.ToArray();
+    }
 
     internal static bool ClientAnimationsEnabled()
     {
@@ -70,6 +92,13 @@ internal static class Desktop
 
     [return: MarshalAs(UnmanagedType.Bool)]
     private delegate bool EnumWindowsCallback(nint window, nint parameter);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(nint handle);
 
     [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
