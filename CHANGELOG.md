@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.0 · Heart & Soul
+
+- Bond progression, care journal, favorite activities and adoption anniversaries.
+- Local conversations that reflect personality, bond and mood.
+
 ## v0.3.0 · Little Worlds
 
 - Two habitat furniture items with bounded movement and distinct reactions.

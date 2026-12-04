@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows.Media.Imaging;
 using PawPal.Core;
 using PawPal.Engine;
@@ -15,6 +16,8 @@ internal sealed class MainViewModel : INotifyPropertyChanged
     public bool HasCompanion => preferences.Name.Length != 0;
     public string MoodLabel { get; private set; } = "";
     public string CareMeters { get; private set; } = "";
+    public string BondLabel { get; private set; } = "";
+    public string Journal { get; private set; } = "";
     public string Dialogue { get; private set; } = "";
     public string Status { get; private set; } = "Choose your first desktop companion.";
     public BitmapSource? Preview { get; private set; }
@@ -39,6 +42,19 @@ internal sealed class MainViewModel : INotifyPropertyChanged
         CareMeters = $"Fullness {state.Fullness:0}%  ·  Fun {state.Fun:0}%  ·  Energy {state.Energy:0}%";
         PropertyChanged?.Invoke(this, new(nameof(MoodLabel)));
         PropertyChanged?.Invoke(this, new(nameof(CareMeters)));
+        string updatedBond = $"Bond · {state.Bond}";
+        if (updatedBond != BondLabel)
+        {
+            BondLabel = updatedBond;
+            PropertyChanged?.Invoke(this, new(nameof(BondLabel)));
+        }
+        string updatedJournal = string.Join("\n", state.Journal.Take(5)
+            .Select(entry => $"{entry.When.ToLocalTime():g} · {entry.Moment}"));
+        if (updatedJournal != Journal)
+        {
+            Journal = updatedJournal;
+            PropertyChanged?.Invoke(this, new(nameof(Journal)));
+        }
         if (reply is not null)
         {
             Dialogue = reply;

@@ -43,6 +43,7 @@ internal partial class MainWindow : Window
             DogChoice.IsChecked = settings.Species == Species.Dog;
             TemperamentChoice.SelectedIndex = (int)settings.Care.Temperament;
             CoatChoice.SelectedIndex = (int)settings.Coat;
+            FavoriteChoice.SelectedIndex = (int)settings.Care.Favorite;
         }
         FurnitureChoice.SelectedIndex = (int)settings.Furniture;
         SizeChoice.SelectedIndex = settings.SpriteScale - 1;
@@ -100,8 +101,8 @@ internal partial class MainWindow : Window
         }
 
         bool isNew = session.Settings.Name.Length == 0 || session.Settings.Species != DraftSpecies;
-        var care = isNew ? new CareState { UpdatedAt = DateTimeOffset.UtcNow } : Care.Advance(session.Settings.Care, DateTimeOffset.UtcNow);
-        care = care with { Temperament = (Temperament)TemperamentChoice.SelectedIndex };
+        var care = isNew ? new CareState { UpdatedAt = DateTimeOffset.UtcNow, AdoptedAt = DateTimeOffset.UtcNow } : Care.Advance(session.Settings.Care, DateTimeOffset.UtcNow);
+        care = care with { Temperament = (Temperament)TemperamentChoice.SelectedIndex, Favorite = (CareMoment)FavoriteChoice.SelectedIndex };
         session.Apply(session.Settings with { Name = name, Species = DraftSpecies, Hidden = false, Care = care, Coat = DraftCoat },
             $"{name} is home. You can draw a habitat or choose a corner preset.", resetCompanion: true);
     }

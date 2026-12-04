@@ -87,6 +87,14 @@
                                     <ComboBoxItem Content="Gentle"/>
                                     <ComboBoxItem Content="Playful"/>
                                 </ComboBox>
+                                <Label Target="{Binding ElementName=FavoriteChoice}" Content="Favorite _activity" Padding="0,10,0,4"
+                                       Foreground="{StaticResource Quiet}"/>
+                                <ComboBox x:Name="FavoriteChoice" SelectedIndex="1">
+                                    <ComboBoxItem Content="Food"/>
+                                    <ComboBoxItem Content="Play"/>
+                                    <ComboBoxItem Content="Chat"/>
+                                    <ComboBoxItem Content="Naps"/>
+                                </ComboBox>
                                 <Button Content="{Binding CompanionAction}" AutomationProperties.AutomationId="ApplyCompanion" Click="ApplyCompanion"
                                         Style="{StaticResource Primary}" Margin="0,12,0,0" HorizontalAlignment="Left"/>
                             </StackPanel>
@@ -106,6 +114,8 @@
                                 <Button Content="_Talk" Tag="Talk" Click="CareSelected" Margin="0,0,6,6"/>
                                 <Button Content="_Nap" Tag="Nap" Click="CareSelected" Margin="0,0,0,6"/>
                             </WrapPanel>
+                            <TextBlock Text="{Binding BondLabel}" Margin="0,8,0,2" Style="{StaticResource Section}"/>
+                            <TextBlock Text="{Binding Journal}" Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>

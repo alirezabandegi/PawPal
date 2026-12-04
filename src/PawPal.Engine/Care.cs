@@ -48,17 +48,53 @@ public static class Care
     public static (CareState State, string Reply) Interact(CareState state, CareAction action, DateTimeOffset now)
     {
         state = Advance(state, now);
-        return action switch
+        var result = action switch
         {
             CareAction.Feed => (state with { Fullness = Math.Min(100, state.Fullness + 35) },
                 state.Fullness >= 95 ? "I’m all full, thank you!" : "That was delicious!"),
             CareAction.Play when state.Energy < 15 => (state, "I need a nap first."),
             CareAction.Play => (state with { Fun = Math.Min(100, state.Fun + 35), Energy = Math.Max(0, state.Energy - 10) },
                 "That was fun!"),
-            CareAction.Talk => (state with { Fun = Math.Min(100, state.Fun + 8) }, Describe(state)),
+            CareAction.Talk => (state with { Fun = Math.Min(100, state.Fun + 8) }, Conversation(state, now)),
             CareAction.Nap => (state with { Energy = Math.Min(100, state.Energy + 32) },
                 "A little rest sounds lovely."),
             _ => throw new ArgumentOutOfRangeException(nameof(action))
+        };
+        if (action == CareAction.Play && state.Energy < 15)
+            return result;
+
+        var moment = action switch
+        {
+            CareAction.Feed => CareMoment.Fed,
+            CareAction.Play => CareMoment.Played,
+            CareAction.Talk => CareMoment.Talked,
+            CareAction.Nap => CareMoment.Napped,
+            _ => throw new ArgumentOutOfRangeException(nameof(action))
+        };
+        int bond = Math.Min(9999, state.Bond + (state.Favorite == moment ? 2 : 1));
+        string reply = state.Bond < 10 && bond >= 10 ? "Will you be my best friend?" : result.Item2;
+        return (result.Item1 with
+        {
+            Bond = bond,
+            Journal = [new(now, moment), ..state.Journal.Take(11)]
+        }, reply);
+    }
+
+    private static string Conversation(CareState state, DateTimeOffset now)
+    {
+        if (state.AdoptedAt != default && now.Year > state.AdoptedAt.Year
+            && now.Month == state.AdoptedAt.Month && now.Day == state.AdoptedAt.Day)
+            return "It’s our adoption anniversary. I’m glad we found each other.";
+        if (GetMood(state) != Mood.Happy || state.Bond < 5)
+            return Describe(state);
+        return (state.Temperament, state.Bond % 3) switch
+        {
+            (Temperament.Playful, 0) => "Ready for a game? I’ll race you to the corner.",
+            (Temperament.Gentle, 1) => "I’m happy to sit here while you work.",
+            (Temperament.Curious, 2) => "I know every corner of this place now.",
+            (_, 0) => "It’s good to see you again.",
+            (_, 1) => "This little corner feels like home.",
+            _ => "I’m glad you stopped by."
         };
     }
 }
