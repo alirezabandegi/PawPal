@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Windows.Media.Imaging;
 using PawPal.Core;
+using PawPal.Engine;
 using PawPal.Windows;
 
 namespace PawPal;
@@ -11,6 +12,10 @@ internal sealed class MainViewModel : INotifyPropertyChanged
 {
     private Preferences preferences = new();
     public event PropertyChangedEventHandler? PropertyChanged;
+    public bool HasCompanion => preferences.Name.Length != 0;
+    public string MoodLabel { get; private set; } = "";
+    public string CareMeters { get; private set; } = "";
+    public string Dialogue { get; private set; } = "";
     public string Status { get; private set; } = "Choose your first desktop companion.";
     public BitmapImage? Preview { get; private set; }
     public IReadOnlyList<DesktopMonitor> Monitors { get; private set; } = [];
@@ -26,6 +31,19 @@ internal sealed class MainViewModel : INotifyPropertyChanged
     {
         preferences = updated;
         PropertyChanged?.Invoke(this, new(null));
+    }
+
+    public void ShowCare(CareState state, string? reply = null)
+    {
+        MoodLabel = Care.GetMood(state).ToString();
+        CareMeters = $"Fullness {state.Fullness:0}%  ·  Fun {state.Fun:0}%  ·  Energy {state.Energy:0}%";
+        PropertyChanged?.Invoke(this, new(nameof(MoodLabel)));
+        PropertyChanged?.Invoke(this, new(nameof(CareMeters)));
+        if (reply is not null)
+        {
+            Dialogue = reply;
+            PropertyChanged?.Invoke(this, new(nameof(Dialogue)));
+        }
     }
 
     public void ShowStatus(string message)

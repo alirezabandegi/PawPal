@@ -1,6 +1,6 @@
 # Roadmap
 
-Each line is a distinct release. Complete the current milestone, publish its packages and media, and verify public availability before beginning the next one.
+Each line is a distinct release. Build the feature milestones in order through v0.9.0. Run the full validation pass from Public Beta through the release candidate before publishing stable.
 
 | Version | Milestone | Required outcome |
 | --- | --- | --- |

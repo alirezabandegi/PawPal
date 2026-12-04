@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased · planned v0.1.0 Foundation
+## v0.2.0 · Living Companions
+
+- Care actions, three personalities, local dialogue, and a dashboard for mood and needs.
+- Fullness, fun, and energy change over time and are saved with the companion.
+- PawPal controls its desktop and preview animations through its own Reduce pet motion setting.
+
+## v0.1.0 · Foundation
 
 - First original orange tabby and golden dog with idle, walking, and sleeping frames.
 - Native transparent desktop overlay and a temporary habitat editor with drawing, repositioning, resize handles, presets, and keyboard adjustments.
 - Tray controls, reduced motion, three pixel-aligned pet sizes, click-through, and local preferences with backup recovery.
 - Windows x64 portable packaging and Foundation tests for movement, animation timing, and persistence.
 
-No public releases have been published.

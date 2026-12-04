@@ -3,6 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PawPal" Width="944" Height="706" MinWidth="650" MinHeight="480"
         WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowWhenTrue"/>
+    </Window.Resources>
     <DockPanel>
         <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,0,1"
                 Background="{StaticResource Panel}" Padding="26,16">
@@ -70,9 +73,32 @@
                                 <Label Target="{Binding ElementName=CompanionName}" Content="_Name" Padding="0,0,0,4"
                                        Foreground="{StaticResource Quiet}"/>
                                 <TextBox x:Name="CompanionName" AutomationProperties.AutomationId="CompanionName" MaxLength="24"/>
+                                <Label Target="{Binding ElementName=TemperamentChoice}" Content="_Personality" Padding="0,10,0,4"
+                                       Foreground="{StaticResource Quiet}"/>
+                                <ComboBox x:Name="TemperamentChoice" SelectedIndex="0">
+                                    <ComboBoxItem Content="Curious"/>
+                                    <ComboBoxItem Content="Gentle"/>
+                                    <ComboBoxItem Content="Playful"/>
+                                </ComboBox>
                                 <Button Content="{Binding CompanionAction}" AutomationProperties.AutomationId="ApplyCompanion" Click="ApplyCompanion"
                                         Style="{StaticResource Primary}" Margin="0,12,0,0" HorizontalAlignment="Left"/>
                             </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                            CornerRadius="16" Margin="0,12,0,0" Padding="18"
+                            Visibility="{Binding HasCompanion, Converter={StaticResource ShowWhenTrue}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding MoodLabel}" Style="{StaticResource Section}"/>
+                            <TextBlock Text="{Binding CareMeters}" Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Dialogue}" Margin="0,8,0,8" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite"/>
+                            <WrapPanel>
+                                <Button Content="_Feed" Tag="Feed" Click="CareSelected" Margin="0,0,6,6"/>
+                                <Button Content="_Play" Tag="Play" Click="CareSelected" Margin="0,0,6,6"/>
+                                <Button Content="_Talk" Tag="Talk" Click="CareSelected" Margin="0,0,6,6"/>
+                                <Button Content="_Nap" Tag="Nap" Click="CareSelected" Margin="0,0,0,6"/>
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -107,7 +133,8 @@
                     </ComboBox>
                     <StackPanel Margin="0,8,0,0">
                         <CheckBox x:Name="TopChoice" Content="_Always on top" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
-                        <CheckBox x:Name="MotionChoice" AutomationProperties.AutomationId="MotionChoice" Content="_Reduce motion" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+                        <CheckBox x:Name="MotionChoice" AutomationProperties.AutomationId="MotionChoice" Content="_Reduce pet motion" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+                        <TextBlock Text="Controls PawPal’s pet and preview animations." Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
                         <CheckBox x:Name="ThroughChoice" AutomationProperties.AutomationId="ThroughChoice" Content="Full _click-through" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
                         <TextBlock Text="Use the PawPal tray menu to restore interaction." Style="{StaticResource Secondary}"
                                    Margin="0,1,0,0"/>

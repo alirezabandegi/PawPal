@@ -36,6 +36,8 @@ internal sealed class CompanionSession : IDisposable
     private HabitatEditor? editor;
     private DesktopMonitor? editingMonitor;
     private bool failedOverlay;
+    private long careTimestamp = Stopwatch.GetTimestamp();
+    private Mood? lastMood;
 
     public MainWindow Dashboard { get; }
     public Drawing.Icon Icon { get; }
@@ -48,6 +50,8 @@ internal sealed class CompanionSession : IDisposable
         this.application = application;
         var loaded = store.Load();
         Settings = loaded.Preferences;
+        if (Settings.Name.Length != 0 && Settings.Care.UpdatedAt == default)
+            Settings = Settings with { Care = Settings.Care with { UpdatedAt = DateTimeOffset.UtcNow } };
         using var iconStream = typeof(CompanionSession).Assembly.GetManifestResourceStream("pawpal.ico")!;
         Icon = new Drawing.Icon(iconStream);
         Dashboard = new(this, model);
@@ -61,7 +65,10 @@ internal sealed class CompanionSession : IDisposable
         menu.Items.Add(hideItem);
         menu.Items.Add(clickItem);
         menu.Items.Add("Edit habitat", null, (_, _) => EditHabitat(null));
-        menu.Items.Add("Take a nap", null, (_, _) => companion.Rest());
+        menu.Items.Add("Feed", null, (_, _) => CareFor(CareAction.Feed));
+        menu.Items.Add("Play", null, (_, _) => CareFor(CareAction.Play));
+        menu.Items.Add("Talk", null, (_, _) => CareFor(CareAction.Talk));
+        menu.Items.Add("Take a nap", null, (_, _) => CareFor(CareAction.Nap));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit PawPal", null, (_, _) => Exit());
         tray = new Forms.NotifyIcon
@@ -76,6 +83,7 @@ internal sealed class CompanionSession : IDisposable
 
         companion.Reset();
         RefreshMonitors();
+        RefreshCare();
         if (loaded.Message is { } recovery)
             model.ShowStatus(recovery);
         else if (Settings.Name.Length != 0)
@@ -123,7 +131,10 @@ internal sealed class CompanionSession : IDisposable
                 store.Save(replacement);
             Settings = replacement;
             if (resetCompanion)
+            {
                 companion.Reset();
+                lastMood = null;
+            }
             model.ShowStatus(status);
             failedOverlay = false;
         }
@@ -134,6 +145,43 @@ internal sealed class CompanionSession : IDisposable
 
         Dashboard.UpdatePreferences(resetForm: resetCompanion && Settings == replacement);
         UpdateTray();
+        RefreshCare();
+    }
+
+    public void CareFor(CareAction action)
+    {
+        if (Settings.Name.Length == 0)
+        {
+            Open();
+            model.ShowStatus("Choose a companion first.");
+            return;
+        }
+
+        var (state, reply) = Care.Interact(Settings.Care, action, DateTimeOffset.UtcNow);
+        Apply(Settings with { Care = state }, $"{Settings.Name}: {reply}");
+        if (Settings.Care == state)
+        {
+            if (action == CareAction.Nap)
+                companion.Rest();
+            model.ShowCare(state, reply);
+        }
+    }
+
+    private void RefreshCare()
+    {
+        if (Settings.Name.Length == 0)
+            return;
+        var state = Care.Advance(Settings.Care, DateTimeOffset.UtcNow);
+        var mood = Care.GetMood(state);
+        if (mood != lastMood)
+        {
+            lastMood = mood;
+            model.ShowCare(state, Care.Describe(state));
+            if (mood == Mood.Sleepy)
+                companion.Rest();
+        }
+        else
+            model.ShowCare(state);
     }
 
     private void RefreshMonitors()
@@ -217,6 +265,11 @@ internal sealed class CompanionSession : IDisposable
         TimeSpan elapsed = Stopwatch.GetElapsedTime(timestamp);
         timestamp = Stopwatch.GetTimestamp();
         Dashboard.PreviewTick(elapsed);
+        if (Stopwatch.GetElapsedTime(careTimestamp) >= TimeSpan.FromSeconds(15))
+        {
+            careTimestamp = Stopwatch.GetTimestamp();
+            RefreshCare();
+        }
         if (editor is not null || Settings.Hidden || Settings.Name.Length == 0 || failedOverlay || ActiveMonitor is not { } monitor)
         {
             if (overlay.IsVisible)
@@ -225,7 +278,7 @@ internal sealed class CompanionSession : IDisposable
             return;
         }
 
-        bool reduce = Settings.ReducedMotion || !SystemParameters.ClientAreaAnimation;
+        bool reduce = Settings.ReducedMotion;
         var position = companion.Step(ResolveRegion(monitor), Settings.SpriteScale, elapsed, reduce);
         int frame = animation.Advance(companion.Activity, elapsed, reduce);
         try
@@ -243,6 +296,8 @@ internal sealed class CompanionSession : IDisposable
 
     private void Exit()
     {
+        if (Settings.Name.Length != 0)
+            Apply(Settings with { Care = Care.Advance(Settings.Care, DateTimeOffset.UtcNow) }, "Companion saved.");
         Exiting = true;
         application.Shutdown();
     }

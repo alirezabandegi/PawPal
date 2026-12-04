@@ -22,3 +22,10 @@ Choose a 48, 96, or 144 pixel sprite. Enable **Reduce motion** for a still pet. 
 - If the pet will not open a menu, check **Full click-through** from the tray.
 - If a monitor disconnects, PawPal uses a corner on an available monitor. The saved custom habitat becomes active again when its Windows display device is available.
 - If PawPal reports a save error, check write access to the local PawPal directory, then try the operation again.
+
+
+## Care for your companion
+
+Choose a personality in the dashboard and save the companion. Feed, play, talk, and nap are available in the care panel and the tray. Your companion’s needs change over time and its mood and dialogue reflect its most urgent need. Care progress is stored on this device.
+
+**Reduce pet motion** holds the desktop companion and its preview on still frames. PawPal uses this setting independently of Windows Animation effects.

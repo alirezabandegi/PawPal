@@ -20,10 +20,11 @@ public sealed record Preferences
     public bool AlwaysOnTop { get; init; } = true;
     public bool ClickThrough { get; init; }
     public bool ReducedMotion { get; init; }
+    public CareState Care { get; init; } = new();
     public bool Hidden { get; init; }
 
     public bool IsValid() =>
-        Schema == CurrentSchema && Enum.IsDefined(Species)
+        Schema == CurrentSchema && Enum.IsDefined(Species) && Care is not null && Care.IsValid()
         && Name is not null && Name.Length <= MaxNameLength && !Name.Any(char.IsControl)
         && Monitor is not null && Monitor.Length <= 128 && SpriteScale is >= 1 and <= 3
         && (Region is not { } region ||

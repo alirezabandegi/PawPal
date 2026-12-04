@@ -39,6 +39,7 @@ internal partial class MainWindow : Window
             CompanionName.Text = settings.Name;
             CatChoice.IsChecked = settings.Species == Species.Cat;
             DogChoice.IsChecked = settings.Species == Species.Dog;
+            TemperamentChoice.SelectedIndex = (int)settings.Care.Temperament;
         }
         SizeChoice.SelectedIndex = settings.SpriteScale - 1;
         MotionChoice.IsChecked = settings.ReducedMotion;
@@ -62,7 +63,7 @@ internal partial class MainWindow : Window
         if (IsVisible && WindowState != WindowState.Minimized)
         {
             int frame = animation.Advance(Activity.Idle, elapsed,
-                session.Settings.ReducedMotion || !SystemParameters.ClientAreaAnimation);
+                session.Settings.ReducedMotion);
             model.ShowPreview(Sprites.Get(DraftSpecies, Activity.Idle, frame));
         }
     }
@@ -94,8 +95,17 @@ internal partial class MainWindow : Window
             return;
         }
 
-        session.Apply(session.Settings with { Name = name, Species = DraftSpecies, Hidden = false },
+        bool isNew = session.Settings.Name.Length == 0 || session.Settings.Species != DraftSpecies;
+        var care = isNew ? new CareState { UpdatedAt = DateTimeOffset.UtcNow } : Care.Advance(session.Settings.Care, DateTimeOffset.UtcNow);
+        care = care with { Temperament = (Temperament)TemperamentChoice.SelectedIndex };
+        session.Apply(session.Settings with { Name = name, Species = DraftSpecies, Hidden = false, Care = care },
             $"{name} is home. You can draw a habitat or choose a corner preset.", resetCompanion: true);
+    }
+
+    private void CareSelected(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string action } && Enum.TryParse<CareAction>(action, out var selected))
+            session.CareFor(selected);
     }
 
     private void SettingsChanged(object sender, RoutedEventArgs e)
