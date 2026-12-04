@@ -30,3 +30,8 @@ Record the build number, commit, ZIP checksum, Windows version, hardware, displa
 Compare the portable archive checksum first. Disconnect external networking for the launch and the use cases above. In a separate Windows session, observe network events attributed to the PawPal process and any children during idle, editor usage, tray interactions, and shutdown. Record observation tooling, time bounds, network state, actual events, and process IDs.
 
 For the later performance gate record hardware, Windows build, monitor configuration, app version, active pet count, duration, and sample interval. Measure process CPU and working set while idle, actively moving, asleep, and hidden. Compare observations to the roadmap targets only after obtaining actual results.
+
+
+## Windows and PawPal motion settings
+
+Use a disposable Windows 11 profile. Test with Windows Animation effects enabled and disabled. At each Windows setting, verify that the dashboard preview and desktop pet animate while Reduce pet motion in PawPal is off. Enable Reduce pet motion and verify that the preview holds a still frame and the desktop pet stays in place. Restart and confirm that the PawPal preference persists. Restore the original Windows preference if the tester changed it.

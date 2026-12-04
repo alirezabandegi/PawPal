@@ -29,3 +29,10 @@ Choose a 48, 96, or 144 pixel sprite. Enable **Reduce motion** for a still pet. 
 Choose a personality in the dashboard and save the companion. Feed, play, talk, and nap are available in the care panel and the tray. Your companion’s needs change over time and its mood and dialogue reflect its most urgent need. Care progress is stored on this device.
 
 **Reduce pet motion** holds the desktop companion and its preview on still frames. PawPal uses this setting independently of Windows Animation effects.
+
+
+## Furnish, focus, and personalize
+
+Choose a coat and favorite activity in the dashboard and save your companion. Set the habitat furniture, then watch your pet respond when it finds the cushion or toy basket. The bond journal shows the most recent care moments. Focus mode gives you 25 minutes of quiet company. End it early from the dashboard or tray.
+
+Pet Studio exports a small JSON pack of appearance, furniture, personality, and a greeting. Import fills the dashboard so you can review it before saving. Packs contain no running code, history, name, or display geometry. The dashboard offers Cozy dark, Dawn light, and High contrast themes.

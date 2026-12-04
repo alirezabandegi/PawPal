@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.9.0 · Public Beta
+
+- Standalone offline browser demo, complete beta packages, and updated installation and care guides.
+- Full release validation begins at this milestone.
+
 ## v0.8.0 · Performance & Stability
 
 - Per-user offline installer and checksums for both distribution formats.

@@ -4,12 +4,14 @@
   <h1>PawPal</h1>
   <p><strong>A little life on your desktop.</strong></p>
   <p>Adopt a pixel-art cat or dog, give them a little corner of your Windows desktop, and watch them settle in.</p>
-  <p><a href="docs/installation.md">Portable usage</a> · <a href="docs/user-guide.md">User guide</a> · <a href="ROADMAP.md">Roadmap</a></p>
+  <p><a href="docs/installation.md">Installation</a> · <a href="docs/user-guide.md">User guide</a> · <a href="ROADMAP.md">Roadmap</a></p>
 </div>
 
-PawPal is a desktop companion designed for Windows 11. The Foundation introduces an orange tabby and a golden dog, a custom desktop habitat, and a quiet daily rhythm of wandering, blinking, and napping.
+PawPal is a desktop companion designed for Windows 11. Adopt a cat or dog, define its desktop habitat, and build a bond by feeding, playing, chatting, and resting together.
 
-**Foundation v0.1.0** is an early preview for Windows 11 x64. [Releases](https://github.com/alirezabandegi/PawPal/releases) · [Windows validation](docs/PROGRESS.md)
+**Public Beta v0.9.0** targets Windows 11 x64. [Releases](https://github.com/alirezabandegi/PawPal/releases) · [Windows validation](docs/PROGRESS.md)
+
+The captures below show v0.1.0 Foundation.
 
 ![PawPal running on Windows 11 with the golden dog and its saved desktop habitat](docs/media/v0.1.0/dashboard.png)
 
@@ -33,12 +35,12 @@ PawPal is a desktop companion designed for Windows 11. The Foundation introduces
 After choosing a pet and naming them, use a corner preset or draw a custom space over your desktop. The pet walks along the bottom of its habitat. The selection border disappears when you save.
 
 - **Make room for work.** Choose a smaller sprite, hide your pet, or turn on full click-through. Restore interaction from the PawPal icon in the Windows notification area.
-- **Set the pace.** Reduced motion keeps the pet still. The app also follows the Windows animation preference.
+- **Set the pace.** Reduce pet motion in PawPal keeps the preview and desktop pet still. Normal animation works with Windows Animation effects either on or off.
 - **Come back anytime.** PawPal remembers the pet, habitat, and preferences locally.
 
 ## Download and first launch
 
-The Foundation uses a portable ZIP for Windows 11 x64. Extract the complete archive and launch `PawPal.exe`. The app ordinarily runs with standard user permissions. [Portable instructions and SHA-256 verification](docs/installation.md)
+Use the per-user setup EXE or extract the complete portable ZIP and open `PawPal.exe`. Both packages include the runtime for offline use. The Public Beta release also includes a standalone browser demo you can open offline. [Installation and SHA-256 verification](docs/installation.md)
 
 ## Milestones
 

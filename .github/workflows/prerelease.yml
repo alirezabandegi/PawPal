@@ -53,11 +53,20 @@ jobs:
             python scripts/package_portable.py
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build offline browser demo
+        if: steps.version.outputs.tag == 'v0.9.0'
+        shell: pwsh
+        run: |
+          python scripts/bundle_demo.py --out artifacts/PawPal-demo.html
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash -Algorithm SHA256 artifacts/PawPal-demo.html).Hash.ToLowerInvariant()
+          Add-Content -Path artifacts/PawPal-v0.9.0-checksums.sha256 -Value "$hash  PawPal-demo.html" -Encoding ascii
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: pawpal-release-assets
           if-no-files-found: error
           path: |
+            artifacts/*.html
             artifacts/*.exe
             artifacts/*.zip
             artifacts/*.sha256
@@ -85,6 +94,9 @@ jobs:
           files=("artifacts/$zip" "artifacts/$sums")
           if [[ "$TAG" == v0.8.0 || "$TAG" == v0.9.0 ]]; then
             files+=("artifacts/PawPal-$TAG-win-x64-setup.exe")
+          fi
+          if [[ "$TAG" == v0.9.0 ]]; then
+            files+=("artifacts/PawPal-demo.html")
           fi
           if gh release view "$TAG" --json isDraft --jq .isDraft > draft-status; then
             if ! grep -qx true draft-status; then

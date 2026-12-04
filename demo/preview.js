@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
+const embeddedSprites = null;
+
 const pet = document.querySelector('#pet');
 const species = document.querySelector('#species');
 const motion = document.querySelector('#motion');
@@ -21,7 +23,8 @@ let timer;
 function redraw() {
   const count = frameCounts[activity];
   const shown = motion.checked ? 0 : frame % count;
-  pet.src = `../assets/pets/${species.value}/${activity}-${shown}.png`;
+  const source = `../assets/pets/${species.value}/${activity}-${shown}.png`;
+  pet.src = embeddedSprites?.[source] ?? source;
   pet.alt = species.value === 'cat' ? 'Orange tabby' : 'Golden dog';
   const position = motion.checked ? 0.5 : 1 - Math.abs(phase - 1);
   pet.style.left = `calc((100% - 96px) * ${position})`;
