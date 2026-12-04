@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>PawPal</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>../../assets/branding/pawpal.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PawPal.Core/PawPal.Core.csproj" />
+    <ProjectReference Include="../PawPal.Engine/PawPal.Engine.csproj" />
+    <ProjectReference Include="../PawPal.Windows/PawPal.Windows.csproj" />
+    <ProjectReference Include="../PawPal.Infrastructure/PawPal.Infrastructure.csproj" />
+    <Resource Include="../../assets/pets/**/*.png" Link="Art/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../assets/branding/pawpal.ico" LogicalName="pawpal.ico" />
+  </ItemGroup>
+</Project>

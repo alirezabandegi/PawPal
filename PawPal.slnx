@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PawPal.App/PawPal.App.csproj" />
+    <Project Path="src/PawPal.Core/PawPal.Core.csproj" />
+    <Project Path="src/PawPal.Engine/PawPal.Engine.csproj" />
+    <Project Path="src/PawPal.Infrastructure/PawPal.Infrastructure.csproj" />
+    <Project Path="src/PawPal.Windows/PawPal.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PawPal.Foundation.Tests/PawPal.Foundation.Tests.csproj" />
+  </Folder>
+</Solution>

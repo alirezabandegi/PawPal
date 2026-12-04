@@ -1,0 +1,265 @@
+// SPDX-License-Identifier: Apache-2.0
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using Stopwatch = System.Diagnostics.Stopwatch;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using PawPal.Core;
+using PawPal.Engine;
+using PawPal.Infrastructure;
+using PawPal.Windows;
+using Drawing = System.Drawing;
+using Forms = System.Windows.Forms;
+
+namespace PawPal;
+
+internal sealed class CompanionSession : IDisposable
+{
+    private readonly Application application;
+    private readonly PreferenceStore store = new(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PawPal"));
+    private readonly MainViewModel model = new();
+    private readonly Companion companion = new(Random.Shared);
+    private readonly SpriteAnimation animation = new();
+    private readonly Overlay overlay;
+    private readonly DispatcherTimer tick;
+    private readonly DispatcherTimer monitorTick;
+    private readonly Forms.NotifyIcon tray;
+    private readonly Forms.ToolStripMenuItem hideItem;
+    private readonly Forms.ToolStripMenuItem clickItem;
+    private long timestamp = Stopwatch.GetTimestamp();
+    private HabitatEditor? editor;
+    private DesktopMonitor? editingMonitor;
+    private bool failedOverlay;
+
+    public MainWindow Dashboard { get; }
+    public Drawing.Icon Icon { get; }
+    public IReadOnlyList<DesktopMonitor> Monitors { get; private set; } = [];
+    public Preferences Settings { get; private set; }
+    public bool Exiting { get; private set; }
+
+    public CompanionSession(Application application)
+    {
+        this.application = application;
+        var loaded = store.Load();
+        Settings = loaded.Preferences;
+        using var iconStream = typeof(CompanionSession).Assembly.GetManifestResourceStream("pawpal.ico")!;
+        Icon = new Drawing.Icon(iconStream);
+        Dashboard = new(this, model);
+        overlay = new(Open) { Icon = Icon.ToBitmapSource() };
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add("Open PawPal", null, (_, _) => Open());
+        hideItem = new Forms.ToolStripMenuItem("Hide companion", null, (_, _) => ToggleVisibility());
+        clickItem = new Forms.ToolStripMenuItem("Full click-through", null, (_, _) =>
+            Apply(Settings with { ClickThrough = !Settings.ClickThrough },
+                Settings.ClickThrough ? "Companion interaction restored." : "Full click-through enabled."));
+        menu.Items.Add(hideItem);
+        menu.Items.Add(clickItem);
+        menu.Items.Add("Edit habitat", null, (_, _) => EditHabitat(null));
+        menu.Items.Add("Take a nap", null, (_, _) => companion.Rest());
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add("Exit PawPal", null, (_, _) => Exit());
+        tray = new Forms.NotifyIcon
+        {
+            Icon = Icon,
+            Text = "PawPal",
+            ContextMenuStrip = menu,
+            Visible = true
+        };
+        tray.DoubleClick += (_, _) => Open();
+        UpdateTray();
+
+        companion.Reset();
+        RefreshMonitors();
+        if (loaded.Message is { } recovery)
+            model.ShowStatus(recovery);
+        else if (Settings.Name.Length != 0)
+            model.ShowStatus($"Welcome back, {Settings.Name}.");
+        tick = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(100) };
+        tick.Tick += Render;
+        monitorTick = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
+        monitorTick.Tick += (_, _) => RefreshMonitors();
+        tick.Start();
+        monitorTick.Start();
+    }
+
+    public void Open()
+    {
+        Dashboard.Show();
+        if (Dashboard.WindowState == WindowState.Minimized)
+            Dashboard.WindowState = WindowState.Normal;
+        Dashboard.Activate();
+    }
+
+    public void ToggleVisibility()
+    {
+        if (Settings.Name.Length == 0)
+        {
+            Open();
+            model.ShowStatus("Choose a companion first.");
+            return;
+        }
+        Apply(Settings with { Hidden = !Settings.Hidden },
+            Settings.Hidden ? "Your pet is back on the desktop." : "Your pet is tucked away in the tray.");
+    }
+
+    private void UpdateTray()
+    {
+        hideItem.Text = Settings.Hidden ? "Show companion" : "Hide companion";
+        hideItem.Enabled = Settings.Name.Length != 0;
+        clickItem.Checked = Settings.ClickThrough;
+    }
+
+    public void Apply(Preferences replacement, string status, bool resetCompanion = false)
+    {
+        try
+        {
+            if (replacement != Settings)
+                store.Save(replacement);
+            Settings = replacement;
+            if (resetCompanion)
+                companion.Reset();
+            model.ShowStatus(status);
+            failedOverlay = false;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            model.ShowStatus("PawPal could not save the change. Check access to your local PawPal folder and try again.");
+        }
+
+        Dashboard.UpdatePreferences(resetForm: resetCompanion && Settings == replacement);
+        UpdateTray();
+    }
+
+    private void RefreshMonitors()
+    {
+        var current = DesktopWindows.GetMonitors().Where(monitor => Habitat.IsUsable(monitor.WorkArea)).ToArray();
+        if (!current.SequenceEqual(Monitors))
+        {
+            Monitors = current;
+            failedOverlay = false;
+            Dashboard.UpdateMonitors();
+            if (editor is { IsVisible: true } && editingMonitor is { } original && !current.Contains(original))
+            {
+                editor.DialogResult = false;
+                model.ShowStatus("The display changed. Open the habitat editor again to use the new work area.");
+            }
+        }
+    }
+
+    private DesktopMonitor? ActiveMonitor => Monitors.FirstOrDefault(monitor => monitor.Device == Settings.Monitor)
+                                             ?? Monitors.FirstOrDefault();
+
+    private PixelRect ResolveRegion(DesktopMonitor monitor)
+    {
+        if (monitor.Device == Settings.Monitor && Settings.Region is { } saved)
+            return saved.FitInside(monitor.WorkArea);
+        return Habitat.Preset(monitor.WorkArea, HabitatCorner.BottomRight);
+    }
+
+    public void SetPreset(DesktopMonitor monitor, HabitatCorner corner)
+    {
+        string device = monitor.Device;
+        RefreshMonitors();
+        if (Monitors.FirstOrDefault(item => item.Device == device) is { } current)
+            Apply(Settings with { Monitor = device, Region = Habitat.Preset(current.WorkArea, corner) },
+                "Your corner habitat is ready.");
+        else
+            model.ShowStatus("That display is unavailable. Choose a connected display.");
+    }
+
+    public void EditHabitat(DesktopMonitor? chosen)
+    {
+        if (editor is not null)
+            return;
+        RefreshMonitors();
+        var monitor = Monitors.FirstOrDefault(item => item.Device == chosen?.Device) ?? ActiveMonitor;
+        if (monitor is null)
+        {
+            Open();
+            model.ShowStatus("No display has enough space for a habitat.");
+            return;
+        }
+
+        bool dashboardWasVisible = Dashboard.IsVisible;
+        Dashboard.Hide();
+        overlay.Hide();
+        try
+        {
+            editor = new HabitatEditor(monitor, ResolveRegion(monitor), Settings);
+            editingMonitor = monitor;
+            if (editor.ShowDialog() == true)
+            {
+                RefreshMonitors();
+                if (Monitors.FirstOrDefault(item => item.Device == monitor.Device) is { } current)
+                    Apply(Settings with { Monitor = current.Device, Region = editor.Region.FitInside(current.WorkArea) },
+                        "Your custom habitat is ready.");
+                else
+                    model.ShowStatus("That display was disconnected before the habitat could be saved.");
+            }
+        }
+        finally
+        {
+            editor = null;
+            editingMonitor = null;
+            if (dashboardWasVisible && !Exiting)
+                Open();
+        }
+    }
+
+    private void Render(object? sender, EventArgs e)
+    {
+        TimeSpan elapsed = Stopwatch.GetElapsedTime(timestamp);
+        timestamp = Stopwatch.GetTimestamp();
+        Dashboard.PreviewTick(elapsed);
+        if (editor is not null || Settings.Hidden || Settings.Name.Length == 0 || failedOverlay || ActiveMonitor is not { } monitor)
+        {
+            if (overlay.IsVisible)
+                overlay.Hide();
+            tick.Interval = TimeSpan.FromMilliseconds(250);
+            return;
+        }
+
+        bool reduce = Settings.ReducedMotion || !SystemParameters.ClientAreaAnimation;
+        var position = companion.Step(ResolveRegion(monitor), Settings.SpriteScale, elapsed, reduce);
+        int frame = animation.Advance(companion.Activity, elapsed, reduce);
+        try
+        {
+            overlay.Render(Settings, position, companion.Activity, frame, companion.FacingLeft);
+            tick.Interval = TimeSpan.FromMilliseconds(reduce ? 250 : companion.Activity == Activity.Walk ? 33 : 100);
+        }
+        catch (Win32Exception)
+        {
+            failedOverlay = true;
+            overlay.Hide();
+            model.ShowStatus("Windows could not place the companion. Choose a habitat or change a desktop setting to retry.");
+        }
+    }
+
+    private void Exit()
+    {
+        Exiting = true;
+        application.Shutdown();
+    }
+
+    public void Dispose()
+    {
+        tick.Stop();
+        monitorTick.Stop();
+        tray.Visible = false;
+        tray.ContextMenuStrip?.Dispose();
+        tray.Dispose();
+        Icon.Dispose();
+    }
+}
+
+internal static class IconExtensions
+{
+    public static BitmapSource ToBitmapSource(this Drawing.Icon icon) =>
+        Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+}

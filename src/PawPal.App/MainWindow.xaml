@@ -1,0 +1,119 @@
+<Window x:Class="PawPal.MainWindow" x:ClassModifier="internal" Style="{StaticResource {x:Type Window}}"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PawPal" Width="944" Height="706" MinWidth="650" MinHeight="480"
+        WindowStartupLocation="CenterScreen">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,0,1"
+                Background="{StaticResource Panel}" Padding="26,16">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding VisibilityLabel}" Foreground="{StaticResource Mint}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock Text="PawPal" FontFamily="{StaticResource DisplayFont}"
+                               FontSize="26" FontWeight="SemiBold"/>
+                    <TextBlock Text="A little life on your desktop." Style="{StaticResource Secondary}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Stroke}"
+                BorderThickness="0,1,0,0" Padding="26,12">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{Binding VisibilityAction}" Click="ToggleCompanion"
+                        Margin="12,0,0,0"/>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Secondary}" VerticalAlignment="Center"
+                           AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+        </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="26,24,26,24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.02*"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Stroke}"
+                            BorderThickness="1" CornerRadius="16" ClipToBounds="True">
+                        <StackPanel>
+                            <Grid Height="170" ClipToBounds="True">
+                                <Grid.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#4A3157" Offset="0"/>
+                                        <GradientStop Color="#292839" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Grid.Background>
+                                <Ellipse Width="212" Height="126" Fill="#1FDFC4FF"
+                                         HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                         Margin="0,0,0,-68" IsHitTestVisible="False"/>
+                                <Ellipse Width="6" Height="6" Fill="{StaticResource Accent}"
+                                         HorizontalAlignment="Left" VerticalAlignment="Top" Margin="36,38,0,0"/>
+                                <Ellipse Width="4" Height="4" Fill="{StaticResource Rose}"
+                                         HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,60,54,0"/>
+                                <Ellipse Width="4" Height="4" Fill="{StaticResource Mint}"
+                                         HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="76,0,0,43"/>
+                                <Image Source="{Binding Preview}" Width="144" Height="144" Stretch="Fill"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                       AutomationProperties.Name="Preview of the selected companion"/>
+                            </Grid>
+                            <StackPanel Margin="18">
+                                <TextBlock Text="{Binding CompanionHeading}" FontSize="24"
+                                           FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Text="Choose a companion and give them a name." Style="{StaticResource Secondary}"
+                                           Margin="0,3,0,14"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                    <RadioButton x:Name="CatChoice" GroupName="Species" Content="_Cat" Checked="PreviewSpecies"/>
+                                    <RadioButton x:Name="DogChoice" GroupName="Species" Content="_Dog" Checked="PreviewSpecies"/>
+                                </StackPanel>
+                                <Label Target="{Binding ElementName=CompanionName}" Content="_Name" Padding="0,0,0,4"
+                                       Foreground="{StaticResource Quiet}"/>
+                                <TextBox x:Name="CompanionName" MaxLength="24"/>
+                                <Button Content="{Binding CompanionAction}" Click="ApplyCompanion"
+                                        Style="{StaticResource Primary}" Margin="0,12,0,0" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Desktop habitat" Style="{StaticResource Section}"/>
+                    <TextBlock Text="Choose the screen and give your pet a place to wander." Style="{StaticResource Secondary}"/>
+                    <Label Target="{Binding ElementName=MonitorChoice}" Content="_Display" Padding="0,12,0,4"
+                           Foreground="{StaticResource Quiet}"/>
+                    <ComboBox x:Name="MonitorChoice" ItemsSource="{Binding Monitors}" DisplayMemberPath="Label"
+                              SelectionChanged="MonitorChanged" AutomationProperties.Name="Habitat display"/>
+                    <Label Target="{Binding ElementName=CornerChoice}" Content="_Corner preset" Padding="0,10,0,4"
+                           Foreground="{StaticResource Quiet}"/>
+                    <ComboBox x:Name="CornerChoice" SelectedIndex="0">
+                        <ComboBoxItem Content="Bottom right" Tag="BottomRight"/>
+                        <ComboBoxItem Content="Bottom left" Tag="BottomLeft"/>
+                        <ComboBoxItem Content="Top right" Tag="TopRight"/>
+                        <ComboBoxItem Content="Top left" Tag="TopLeft"/>
+                    </ComboBox>
+                    <WrapPanel Margin="0,12,0,0">
+                        <Button Content="Apply _preset" Click="ApplyPreset" Margin="0,0,8,8"/>
+                        <Button Content="_Draw habitat" Click="EditHabitat" Margin="0,0,0,8"/>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding HabitatLabel}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
+                    <Border Height="1" Background="{StaticResource Stroke}" Margin="0,4,0,14"/>
+                    <TextBlock Text="Desktop settings" Style="{StaticResource Section}"/>
+                    <Label Target="{Binding ElementName=SizeChoice}" Content="Pet si_ze" Padding="0,0,0,4"
+                           Foreground="{StaticResource Quiet}"/>
+                    <ComboBox x:Name="SizeChoice" SelectionChanged="SettingsChanged">
+                        <ComboBoxItem Content="Small · 48 px"/>
+                        <ComboBoxItem Content="Medium · 96 px"/>
+                        <ComboBoxItem Content="Large · 144 px"/>
+                    </ComboBox>
+                    <StackPanel Margin="0,8,0,0">
+                        <CheckBox x:Name="TopChoice" Content="_Always on top" Click="SettingsChanged"/>
+                        <CheckBox x:Name="MotionChoice" Content="_Reduce motion" Click="SettingsChanged"/>
+                        <CheckBox x:Name="ThroughChoice" Content="Full _click-through" Click="SettingsChanged"/>
+                        <TextBlock Text="Use the PawPal tray menu to restore interaction." Style="{StaticResource Secondary}"
+                                   Margin="0,1,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</Window>
