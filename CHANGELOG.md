@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.0 · Creative Playground
+
+- Pet Studio, validated declarative packs, Finnish care summaries and a local browser preview.
+
 ## v0.5.0 · Everyday Companion
 
 - Quiet company focus timer with dashboard and tray controls.

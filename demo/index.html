@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>PawPal browser preview</title>
+  <link rel="stylesheet" href="preview.css">
+  <script src="preview.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="https://github.com/alirezabandegi/PawPal">PawPal on GitHub</a>
+      <h1>Make a little room.</h1>
+      <p>Meet a cat or dog, try a care activity, and watch them explore their habitat.</p>
+    </header>
+    <section aria-label="Companion preview">
+      <div class="habitat"><img id="pet" src="../assets/pets/cat/idle-0.png" alt="Orange tabby"></div>
+      <div class="controls">
+        <label>Companion <select id="species"><option value="cat">Cat</option><option value="dog">Dog</option></select></label>
+        <label><input id="motion" type="checkbox"> Reduce pet motion</label>
+      </div>
+      <div class="actions">
+        <button data-action="feed">Feed</button>
+        <button data-action="play">Play</button>
+        <button data-action="talk">Talk</button>
+        <button data-action="nap">Nap</button>
+      </div>
+      <p id="reply" role="status">I wonder what’s in that corner.</p>
+    </section>
+  </main>
+</body>
+</html>

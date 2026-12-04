@@ -2,10 +2,14 @@
 using System;
 using System.ComponentModel;
 using System.Linq;
+using System.IO;
+using System.Text.Json;
+using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Controls;
 using PawPal.Core;
 using PawPal.Engine;
+using PawPal.Infrastructure;
 using PawPal.Windows;
 
 namespace PawPal;
@@ -15,6 +19,7 @@ internal partial class MainWindow : Window
     private readonly CompanionSession session;
     private readonly MainViewModel model;
     private bool syncing = true;
+    private HabitatItem? studioFurniture;
     private readonly SpriteAnimation animation = new();
     private Species DraftSpecies => DogChoice.IsChecked == true ? Species.Dog : Species.Cat;
 
@@ -44,8 +49,10 @@ internal partial class MainWindow : Window
             TemperamentChoice.SelectedIndex = (int)settings.Care.Temperament;
             CoatChoice.SelectedIndex = (int)settings.Coat;
             FavoriteChoice.SelectedIndex = (int)settings.Care.Favorite;
+            StudioGreeting.Text = settings.Greeting;
+            studioFurniture = null;
         }
-        FurnitureChoice.SelectedIndex = (int)settings.Furniture;
+        FurnitureChoice.SelectedIndex = (int)(studioFurniture ?? settings.Furniture);
         SizeChoice.SelectedIndex = settings.SpriteScale - 1;
         MotionChoice.IsChecked = settings.ReducedMotion;
         TopChoice.IsChecked = settings.AlwaysOnTop;
@@ -103,8 +110,63 @@ internal partial class MainWindow : Window
         bool isNew = session.Settings.Name.Length == 0 || session.Settings.Species != DraftSpecies;
         var care = isNew ? new CareState { UpdatedAt = DateTimeOffset.UtcNow, AdoptedAt = DateTimeOffset.UtcNow } : Care.Advance(session.Settings.Care, DateTimeOffset.UtcNow);
         care = care with { Temperament = (Temperament)TemperamentChoice.SelectedIndex, Favorite = (CareMoment)FavoriteChoice.SelectedIndex };
-        session.Apply(session.Settings with { Name = name, Species = DraftSpecies, Hidden = false, Care = care, Coat = DraftCoat },
+        if (!StudioPack.IsGreeting(StudioGreeting.Text))
+        {
+            model.ShowStatus("Use a greeting without line breaks or control characters.");
+            return;
+        }
+        session.Apply(session.Settings with
+        {
+            Name = name, Species = DraftSpecies, Hidden = false,
+            Care = care, Coat = DraftCoat, Greeting = StudioGreeting.Text,
+            Furniture = studioFurniture ?? session.Settings.Furniture
+        },
             $"{name} is home. You can draw a habitat or choose a corner preset.", resetCompanion: true);
+    }
+
+    private const string PackFilter = "PawPal preferences pack (*.json)|*.json";
+
+    private void ImportPack(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = PackFilter, CheckFileExists = true };
+        if (dialog.ShowDialog(this) != true)
+            return;
+        try
+        {
+            var pack = StudioPacks.Load(dialog.FileName);
+            studioFurniture = pack.Furniture;
+            syncing = true;
+            FurnitureChoice.SelectedIndex = (int)pack.Furniture;
+            syncing = false;
+            CoatChoice.SelectedIndex = (int)pack.Coat;
+            TemperamentChoice.SelectedIndex = (int)pack.Personality;
+            StudioGreeting.Text = pack.Greeting;
+            model.ShowStatus("Pack loaded. Save your companion to apply the imported settings.");
+        }
+        catch (Exception error) when (error is JsonException or InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            model.ShowStatus("PawPal could not read this pack. Choose a valid PawPal JSON pack under 8 KiB.");
+        }
+    }
+
+    private void ExportPack(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog { Filter = PackFilter, FileName = "pawpal-studio.json" };
+        if (dialog.ShowDialog(this) != true)
+            return;
+        try
+        {
+            StudioPacks.Save(dialog.FileName, new StudioPack
+            {
+                Format = 1, Coat = DraftCoat, Furniture = studioFurniture ?? session.Settings.Furniture,
+                Personality = (Temperament)TemperamentChoice.SelectedIndex, Greeting = StudioGreeting.Text
+            });
+            model.ShowStatus("Studio pack exported.");
+        }
+        catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            model.ShowStatus("PawPal could not save the Studio pack. Check the file path and greeting.");
+        }
     }
 
     private void CareSelected(object sender, RoutedEventArgs e)
@@ -117,10 +179,12 @@ internal partial class MainWindow : Window
     {
         if (syncing)
             return;
+        if (ReferenceEquals(sender, FurnitureChoice))
+            studioFurniture = null;
         session.Apply(session.Settings with
         {
             SpriteScale = SizeChoice.SelectedIndex + 1,
-            Furniture = (HabitatItem)FurnitureChoice.SelectedIndex,
+            Furniture = ReferenceEquals(sender, FurnitureChoice) ? (HabitatItem)FurnitureChoice.SelectedIndex : session.Settings.Furniture,
             ReducedMotion = MotionChoice.IsChecked == true,
             AlwaysOnTop = TopChoice.IsChecked == true,
             ClickThrough = ThroughChoice.IsChecked == true

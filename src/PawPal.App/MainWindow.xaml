@@ -147,6 +147,17 @@
                     </ComboBox>
                     <TextBlock Text="{Binding HabitatLabel}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
                     <Border Height="1" Background="{StaticResource Stroke}" Margin="0,4,0,14"/>
+                    <Expander Header="Pet Studio" Foreground="{StaticResource Quiet}" Margin="0,0,0,12">
+                        <StackPanel Margin="0,6,0,4">
+                            <Label Target="{Binding ElementName=StudioGreeting}" Content="Custom _greeting" Padding="0,0,0,4"
+                                   Foreground="{StaticResource Quiet}"/>
+                            <TextBox x:Name="StudioGreeting" MaxLength="100"/>
+                            <WrapPanel Margin="0,8,0,0">
+                                <Button Content="_Import pack" Click="ImportPack" Margin="0,0,8,6"/>
+                                <Button Content="_Export pack" Click="ExportPack" Margin="0,0,0,6"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Expander>
                     <TextBlock Text="Desktop settings" Style="{StaticResource Section}"/>
                     <WrapPanel Margin="0,6,0,8">
                         <Button Content="{Binding FocusAction}" Click="ToggleFocus" Margin="0,0,8,4"/>

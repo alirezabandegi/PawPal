@@ -22,12 +22,13 @@ public sealed record Preferences
     public bool ReducedMotion { get; init; }
     public Coat Coat { get; init; }
     public HabitatItem Furniture { get; init; }
+    public string Greeting { get; init; } = "";
     public CareState Care { get; init; } = new();
     public bool Hidden { get; init; }
 
     public bool IsValid() =>
         Schema == CurrentSchema && Enum.IsDefined(Species) && Enum.IsDefined(Coat) && Enum.IsDefined(Furniture)
-        && Care is not null && Care.IsValid()
+        && StudioPack.IsGreeting(Greeting) && Care is not null && Care.IsValid()
         && Name is not null && Name.Length <= MaxNameLength && !Name.Any(char.IsControl)
         && Monitor is not null && Monitor.Length <= 128 && SpriteScale is >= 1 and <= 3
         && (Region is not { } region ||

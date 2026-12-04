@@ -163,6 +163,8 @@ internal sealed class CompanionSession : IDisposable
 
         var previous = Settings.Care;
         var (state, reply) = Care.Interact(previous, action, DateTimeOffset.UtcNow);
+        if (action == CareAction.Talk && Care.GetMood(previous) == Mood.Happy && Settings.Greeting.Length != 0)
+            reply = Settings.Greeting;
         Apply(Settings with { Care = state }, $"{Settings.Name}: {reply}");
         if (Settings.Care == state)
         {
