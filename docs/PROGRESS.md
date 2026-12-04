@@ -5,7 +5,7 @@ Updated 2026-12-04.
 - v0.1.0 Foundation was published with a confirmed portable package and [Windows 11 release media](media/v0.1.0/README.md).
 - Distinct feature milestones through v0.9.0 are on the development branch history. See the [release list](https://github.com/alirezabandegi/PawPal/releases) for publicly available packages.
 - Both the overlay and dashboard sprite scheduler use PawPal’s own motion preference. The desktop validation matrix includes both Windows Animation effects settings and both PawPal motion settings.
-- The next gate is full validation of Public Beta, including Windows desktop interaction, offline launch, installer upgrade, performance, accessibility, packaging, notices, public demo hosting, and genuine release media.
+- The release candidate results below show the completed checks and the remaining Windows 11 coverage.
 
 ## Release candidate
 
@@ -13,4 +13,8 @@ Updated 2026-12-04.
 - v1.0.0-rc.1 fixes the save round-trip. All 38 tests passed on Linux and Windows Server 2025, and the locked dependency audit reported no vulnerable packages.
 - On the Windows Server 2025 x64 desktop, the release candidate verified bounded movement with Windows Animation effects both off and on, persisted PawPal’s reduced-motion control, saved a care action, and restored preferences after restart. The installer upgraded the published beta and preserved companion data on upgrade and uninstall. The upgraded app launched with PawPal’s outbound traffic blocked.
 - Chromium ran the beta demo from a local file with networking disabled. Both pets, all care actions, keyboard activation, motion control, and mobile fit passed with zero network requests.
-- Windows 11 client portable validation runs separately under x64 emulation. Native Windows 11 x64 desktop coverage, multi-display testing, stable release media, and GitHub Pages deployment remain pending.
+- The [published release candidate](https://github.com/alirezabandegi/PawPal/releases/tag/v1.0.0-rc.1) ZIP, installer, and standalone browser demo matched their checksums when downloaded anonymously.
+- The [Windows 11 Enterprise ARM64 client run](https://github.com/alirezabandegi/PawPal/actions/runs/47350989451) tested the published x64 ZIP under emulation with PawPal's outbound traffic blocked. Both the dashboard preview and desktop pet animated with Windows Animation effects either on or off. Both applied PawPal’s reduced-motion control independently. The run captured [the actual release candidate dashboard](media/v1.0.0-rc.1/dashboard.png).
+- The Windows 11 client recorded 4.89% of one core and 178.5 MiB peak working set during a five-second reduced-motion sample with the dashboard visible. This is a short emulated-client measurement.
+- The [hosted browser demo](https://alirezabandegi.github.io/PawPal/) returns the same HTML bytes as the verified release candidate asset.
+- Stable v1.0.0 remains pending native Windows 11 x64 installer and desktop review, including mixed-DPI displays and pointer interactions, plus stable capture and package verification.
