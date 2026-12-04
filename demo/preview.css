@@ -50,3 +50,27 @@ details,footer{font-size:.82rem}footer{margin-top:22px}.file-button{position:rel
 #desktop-pet[data-accessory=Bandana]::after{height:13%;clip-path:polygon(0 0,100% 0,30% 100%)}
 [data-panel=life] h3:not(:first-child){margin-top:17px}
 @media(max-width:500px){.mast{flex-wrap:wrap}.mast .download{margin-left:0}.tabs button{font-size:.76rem}}
+
+.room-fields{display:grid;gap:.45rem;margin:.75rem 0}
+.room-fields>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.45rem}
+.room-fields input{width:100%;min-width:0}
+.habitat-object{position:absolute;z-index:2;pointer-events:none}
+.habitat-object.on-top{z-index:4}
+.arranging-room .habitat-object{z-index:7;pointer-events:auto;cursor:grab;touch-action:none;outline:1px dashed #ded1ef}
+.arranging-room .habitat-object:active{cursor:grabbing}
+.habitat-object::before,.habitat-object::after{content:"";position:absolute}
+.habitat-object::before{inset:49% 4% 4%;background:var(--object-color,#a87053);clip-path:polygon(0 26%,12% 26%,12% 8%,88% 8%,88% 26%,100% 26%,100% 78%,88% 78%,88% 100%,12% 100%,12% 78%,0 78%);box-shadow:inset 0 -6px #0005}
+.habitat-object::after{inset:57% 19% 23%;background:#ffedc9;opacity:.72}
+.habitat-object[data-item$="Bowl"]::before{inset:58% 10% 5%;--bowl:#875d54;background:var(--object-color,var(--bowl))}
+.habitat-object[data-item=WaterBowl]::before{--bowl:#4c85bb}
+.habitat-object[data-item=WaterBowl]::after{inset:64% 22% 23%;background:#a7eeff}
+.habitat-object[data-item=FoodBowl]::after{inset:64% 23% 23%;background:repeating-linear-gradient(90deg,#f6c68b 0 20%,#714524 20% 30%)}
+.habitat-object:is([data-item=CardboardBox],[data-item=ToyBasket],[data-item=Hideout],[data-item=Door])::before{inset:25% 7% 3%;background:var(--object-color,#bb8a55);clip-path:polygon(0 15%,12% 15%,12% 0,86% 0,86% 15%,100% 15%,100% 100%,0 100%)}
+.habitat-object:is([data-item=CardboardBox],[data-item=Hideout],[data-item=Tunnel],[data-item=Door])::after{inset:45% 28% 6%;background:#412f35}
+.habitat-object[data-item=Plant]::after{inset:8% 23% 31%;background:#69b47d;clip-path:polygon(0 8%,40% 24%,46% 41%,64% 8%,100% 0,100% 36%,68% 63%,65% 100%,43% 100%,43% 73%,12% 55%)}
+.habitat-object:is([data-item=Shelf],[data-item=WindowPerch],[data-item=ScratchingPost])::after{inset:9% 46% 20%;background:#634557}
+.habitat-object[data-item=Ramp]::before{inset:23% 6% 3%;clip-path:polygon(0 90%,20% 90%,20% 70%,40% 70%,40% 50%,60% 50%,60% 30%,80% 30%,80% 10%,100% 10%,100% 100%,0 100%)}
+.habitat-object[data-item=Ramp]::after{display:none}
+#desktop-toy[data-shape=Yarn]{border-radius:12%;border:3px double #38243b}
+#desktop-toy[data-shape=Feather]{clip-path:polygon(5% 90%,25% 35%,60% 8%,96% 0,83% 48%,54% 76%)}
+#desktop-pet.blanketed::before{content:"";position:absolute;inset:61% 13% 14%;background:#a687d6;box-shadow:0 4px #60437a,inset 0 4px #cfb8f3;clip-path:polygon(0 22%,12% 22%,12% 0,88% 0,88% 22%,100% 22%,100% 100%,0 100%);pointer-events:none}

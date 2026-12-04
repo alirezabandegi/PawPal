@@ -12,8 +12,12 @@ const storageKey = 'pawpal.browser.v1';
 const lists = {
   Coat: ['Original', 'Silver', 'Cocoa'],
   Furniture: ['None', 'Cushion', 'ToyBasket', 'ScratchingPost', 'DogBed', 'WindowPerch'],
+  Room: ['Ramp', 'Shelf', 'Hideout', 'Tunnel', 'Blanket', 'Door', 'FoodBowl', 'WaterBowl', 'CardboardBox', 'Plant'],
   Personality: ['Curious', 'Gentle', 'Playful']
 };
+const roomTypes = () => [...lists.Furniture.slice(1), ...lists.Room];
+const itemLabel = item => item.replace(/([a-z])([A-Z])/g, '$1 $2');
+const roomColors = { Original: '', Lavender: '#aa88d2', Mint: '#62a890', Amber: '#bc803f' };
 const actions = { Feed: 'Fed', Play: 'Played', Talk: 'Talked', Nap: 'Napped' };
 const frames = {
   idle: [780, 400, 140, 540, 700], walk: [105, 105, 105, 105, 105, 105],
@@ -21,7 +25,7 @@ const frames = {
 };
 const clean = (value, limit) => typeof value === 'string' && value.length <= limit && !/[\x00-\x1f\x7f-\x9f]/.test(value);
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-const defaultCare = () => ({ fullness: 85, fun: 75, energy: 85, updated: Date.now(), adopted: Date.now(), bond: 0, journal: [] });
+const defaultCare = () => ({ fullness: 85, hydration: 90, fun: 75, energy: 85, updated: Date.now(), adopted: Date.now(), bond: 0, journal: [] });
 const preset = corner => ({ x: corner.endsWith('r') ? 45 : 5, y: corner.startsWith('b') ? 45 : 5, w: 50, h: 50 });
 const validRegion = r => r && ['x', 'y', 'w', 'h'].every(k => Number.isFinite(r[k]))
   && r.x >= 0 && r.y >= 0 && r.w > 0 && r.h > 0 && r.x + r.w <= 100 && r.y + r.h <= 100;
@@ -51,7 +55,7 @@ function readState(savedFile) {
     if (c && ['fullness', 'fun', 'energy'].every(k => Number.isFinite(c[k]) && c[k] >= 0 && c[k] <= 100)
       && Number.isFinite(c.updated) && Number.isFinite(c.adopted) && Number.isInteger(c.bond)
       && c.bond >= 0 && c.bond <= 9999 && Array.isArray(c.journal)) {
-      state.care = { ...c, journal: c.journal.filter(j => j && Number.isFinite(j.when)
+      state.care = { ...c, hydration: Number.isFinite(c.hydration) && c.hydration >= 0 && c.hydration <= 100 ? c.hydration : 90, journal: c.journal.filter(j => j && Number.isFinite(j.when)
         && Object.values(actions).includes(j.action)).slice(0, 12) };
     }
   } catch { /* Local storage may be unavailable in a private or file browsing context. */ }
@@ -74,30 +78,32 @@ function updateCare(now = Date.now()) {
   const minutes = clamp((now - c.updated) / 60000, 0, 720);
   c.updated = now;
   c.fullness = Math.max(0, c.fullness - minutes * .22);
+  c.hydration = Math.max(0, c.hydration - minutes * .28);
   c.fun = Math.max(0, c.fun - minutes * (state.personality === 'Playful' ? .31 : .25));
   c.energy = Math.max(0, c.energy - minutes * (state.personality === 'Gentle' ? .16 : .20));
 }
 function mood() {
-  const { fullness, fun, energy } = state.care;
+  const { fullness, hydration, fun, energy } = state.care;
+  if (hydration < 35 && hydration < Math.min(fullness, fun, energy)) return 'Thirsty';
   if (fullness < 35 && fullness <= Math.min(fun, energy)) return 'Hungry';
   if (energy < 35 && energy <= fun) return 'Sleepy';
   return fun < 35 ? 'Bored' : 'Happy';
 }
 function describe() {
-  return { Hungry: 'I’m hungry. Is it time to eat?', Bored: 'Want to play with me?', Sleepy: 'Can we take a little nap?' }[mood()]
-    ?? { Gentle: 'I like spending quiet time with you.', Playful: 'I’m ready for another game!', Curious: 'I wonder what’s in that corner.' }[state.personality];
+  return { Thirsty: 'I could use a drink.', Hungry: 'I'm hungry. Is it time to eat?', Bored: 'Want to play with me?', Sleepy: 'Can we take a little nap?' }[mood()]
+    ?? { Gentle: 'I like spending quiet time with you.', Playful: 'I'm ready for another game!', Curious: 'I wonder what's in that corner.' }[state.personality];
 }
 function conversation(now) {
   const today = new Date(now);
   const adoption = new Date(state.care.adopted);
   if (mood() === 'Happy' && state.greeting) return state.greeting;
   if (today.getFullYear() > adoption.getFullYear() && today.getMonth() === adoption.getMonth()
-      && today.getDate() === adoption.getDate()) return 'It’s our adoption anniversary. I’m glad we found each other.';
+      && today.getDate() === adoption.getDate()) return 'It's our adoption anniversary. I'm glad we found each other.';
   if (mood() !== 'Happy' || state.care.bond < 5) return describe();
   return {
-    Playful: ['Ready for a game? I’ll race you to the corner.', 'This little corner feels like home.', 'I’m glad you stopped by.'],
-    Gentle: ['It’s good to see you again.', 'I’m happy to sit here while you work.', 'I’m glad you stopped by.'],
-    Curious: ['It’s good to see you again.', 'This little corner feels like home.', 'I know every corner of this place now.']
+    Playful: ['Ready for a game? I'll race you to the corner.', 'This little corner feels like home.', 'I'm glad you stopped by.'],
+    Gentle: ['It's good to see you again.', 'I'm happy to sit here while you work.', 'I'm glad you stopped by.'],
+    Curious: ['It's good to see you again.', 'This little corner feels like home.', 'I know every corner of this place now.']
   }[state.personality][state.care.bond % 3];
 }
 let lastMood;
@@ -106,18 +112,18 @@ function renderCare(reply, changed = false) {
   if (!state.name) return;
   const current = mood();
   if (lastMood !== current && !isQuiet() && !focusEnd && performance.now() >= toyEnd)
-    react({ Sleepy: 'yawn', Bored: 'nudge', Hungry: 'eat', Happy: 'greet' }[current], 1200);
+    react({ Sleepy: 'yawn', Bored: 'nudge', Hungry: 'eat', Thirsty: 'eat', Happy: 'greet' }[current], 1200);
   el('mood').textContent = current;
-  el('bond').textContent = `Bond · ${state.care.bond}`;
+  el('bond').textContent = `Bond � ${state.care.bond}`;
   if (reply || lastMood !== current) el('reply').textContent = reply ?? describe();
   lastMood = current;
-  for (const key of ['fullness', 'fun', 'energy']) {
+  for (const key of ['fullness', 'hydration', 'fun', 'energy']) {
     el(key).value = Math.round(state.care[key]);
     el(key).title = `${el(key).value}%`;
   }
   if (changed) el('journal').replaceChildren(...state.care.journal.slice(0, 5).map(entry => {
     const item = document.createElement('li');
-    item.textContent = `${entry.action} · ${new Date(entry.when).toLocaleString()}`;
+    item.textContent = `${entry.action} � ${new Date(entry.when).toLocaleString()}`;
     return item;
   }));
 }
@@ -133,7 +139,7 @@ function interact(action) {
   let reply;
   switch (action) {
     case 'Feed':
-      reply = c.fullness >= 95 ? 'I’m all full, thank you!' : 'That was delicious!';
+      reply = c.fullness >= 95 ? 'I'm all full, thank you!' : 'That was delicious!';
       c.fullness = Math.min(100, c.fullness + 35);
       react('eat', 1800);
       break;
@@ -201,18 +207,19 @@ function sprite(image, species, pose, frame, coat) {
   }
 }
 function paint(now) {
-  const moving = !state.motion && !isQuiet() && (!focusEnd || activity === "walk");
+  const mode = demoMode();
+  const moving = !state.motion && mode !== 'Still' && !isQuiet() && (!focusEnd || activity === "walk");
   const choices = el('species').value;
   const preview = el('pet');
   if (!el('dashboard').hidden && !preview.closest('.page').hidden) {
     preview.alt = choices === 'cat' ? 'Orange tabby' : 'Golden dog';
     sprite(preview, choices, 'idle', state.motion ? 0 : frameAt('idle', now), el('coat').value);
   }
-  const show = Boolean(state.name && !state.hidden && !editing && !exited && !(isQuiet() && state.life.quietHide));
+  const show = Boolean(mode !== 'Hide' && state.name && !state.hidden && !editing && !exited && !(isQuiet() && state.life.quietHide));
   pet.hidden = !show;
   const item = el('furniture');
   item.hidden = !show || state.furniture === 'None' || state.life.room.length > 0;
-  const region = state.regions[state.display];
+  const region = mode === 'Alternate habitat' ? preset('tl') : state.regions[state.display];
   const { width, height } = desktopSize;
   const space = { x: width * region.x / 100, y: height * region.y / 100, w: width * region.w / 100, h: height * region.h / 100 };
   const furnishingWidth = item.hidden ? 0 : Math.min(44, space.w * .22);
@@ -226,13 +233,21 @@ function paint(now) {
       width: `${furnishingWidth}px`, height: `${furnishingWidth * .5}px`
     });
   }
-  if (moving && now >= activityEnd) {
+  const roomPose = visitRoom(show, space, size, now, mode !== 'Still');
+  pet.hidden = !show || roomPose === 'hide';
+  pet.classList.toggle('blanketed', roomVisit?.item.item === 'Blanket' && roomPose === 'sleep' || now < blanketUntil);
+
+  if (!roomPose && moving && now >= nextIdleMoment && activity === 'idle') {
+    nextIdleMoment = now + 65000;
+    react(state.species === 'cat' ? 'nudge' : 'yawn', 1800, now);
+  }
+  if (!roomPose && moving && now >= activityEnd) {
     if (activity === 'idle') react(Math.random() < .75 ? 'walk' : 'sleep', 4200, now);
     else react('idle', 2400, now);
   }
   const travel = Math.max(0, (sharedProfile() ? space.w / 2 : space.w) - size - furnishingWidth);
   position = clamp(position, 0, travel);
-  if (moving && activity === 'walk') {
+  if (!roomPose && moving && activity === 'walk') {
     const speed = Math.min(now - lastFrame, 50) * (.02 + state.size * .012);
     const target = focusEnd ? travel : now < toyEnd ? clamp(toyTarget - space.x - size / 2, 0, travel) : null;
     if (target !== null) direction = target < position ? -1 : 1;
@@ -249,9 +264,9 @@ function paint(now) {
       react(next, next === 'sleep' ? 3500 : 1500, now);
     }
   }
-  const pose = focusEnd && activity !== 'walk' ? 'sleep' : activity;
+  const pose = roomPose === 'hide' ? 'idle' : now < blanketUntil ? 'sleep' : roomPose || (focusEnd && activity !== 'walk' ? 'sleep' : activity);
   sprite(el('desktop-sprite'), state.species, pose, moving ? frameAt(pose, now - activityAt) : 0, state.coat);
-  const transform = `translate(${space.x + position}px,${space.y + space.h - size}px) scaleX(${direction})`;
+  const transform = `translate(${space.x + position}px,${space.y + space.h - size - roomLift}px) scaleX(${direction})`;
   if (pet.style.transform !== transform) pet.style.transform = transform;
   const pixels = `${size}px`;
   if (pet.style.width !== pixels) { pet.style.width = pixels; pet.style.height = pixels; }
@@ -277,6 +292,7 @@ function showPage(panel) {
   document.querySelectorAll('[data-page]').forEach(button => button.setAttribute('aria-pressed', button.dataset.page === panel));
   document.querySelectorAll('[data-panel]').forEach(section => { section.hidden = section.dataset.panel !== panel; });
   if (panel === 'life') renderLife();
+  if (panel === 'playroom') renderPlayroom();
 }
 function toggleTray(value) {
   el('tray').hidden = !value;
@@ -550,7 +566,7 @@ el('pack-file').addEventListener('change', async event => {
   }
 });
 
-function freshProgress() { return { focus: 0, toys: 0, accessory: 'None', memories: [] }; }
+function freshProgress() { return { focus: 0, toys: 0, accessory: 'None', memories: [], playroom: {} }; }
 function validProgress(value) {
   const cleanProgress = freshProgress();
   if (!value) return cleanProgress;
@@ -558,15 +574,29 @@ function validProgress(value) {
   if (value.accessory === 'Bandana' && cleanProgress.toys >= 3 || value.accessory === 'Collar' && cleanProgress.focus >= 3)
     cleanProgress.accessory = value.accessory;
   if (Array.isArray(value.memories)) cleanProgress.memories = value.memories.filter(item => item && clean(item.text, 120) && Number.isFinite(item.at)).slice(0, 12);
+  const playroom = value.playroom ?? {};
+  for (const key of ['puzzle', 'hide', 'course', 'trick', 'clicker', 'teamwork', 'groom'])
+    if (Number.isInteger(playroom[key])) cleanProgress.playroom[key] = clamp(playroom[key], 0, 9999);
+  if (Array.isArray(playroom.treasures)) cleanProgress.playroom.treasures = playroom.treasures.filter(t => clean(t, 24)).slice(0, 8);
+  if (validDate(playroom.delivery)) cleanProgress.playroom.delivery = playroom.delivery;
+  if (validDate(playroom.letter?.date) && clean(playroom.letter.text, 160))
+    cleanProgress.playroom.letter = { date: playroom.letter.date, text: playroom.letter.text };
+  if (['Ball', 'Yarn', 'Feather'].includes(playroom.shape)) cleanProgress.playroom.shape = playroom.shape;
+  if (['Roll', 'Bounce', 'Flutter'].includes(playroom.toyMotion)) cleanProgress.playroom.toyMotion = playroom.toyMotion;
+  if (['Chase', 'Tease', 'Short bursts'].includes(playroom.style)) cleanProgress.playroom.style = playroom.style;
+  if (Object.hasOwn(roomColors, playroom.color)) cleanProgress.playroom.color = playroom.color;
   return cleanProgress;
 }
 function readLife(v) {
   const result = { ...validProgress(v), gentle: false, share: false, quiet: false, quietHide: false, bubble: false, sounds: false,
-    start: '22:00', end: '07:00', volume: 35, other: null, habitats: [], reminders: [], room: [] };
+    start: '22:00', end: '07:00', volume: 35, desktop: {}, other: null, habitats: [], reminders: [], room: [] };
   if (!v) return result;
   for (const key of ['gentle', 'share', 'quiet', 'quietHide', 'bubble', 'sounds']) result[key] = v[key] === true;
   for (const key of ['start', 'end']) if (typeof v[key] === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v[key])) result[key] = v[key];
   if (Number.isInteger(v.volume)) result.volume = clamp(v.volume, 0, 100);
+  const desktop = v.desktop ?? {};
+  for (const key of ['shortcuts', 'fullPause', 'batterySaver', 'startInTray']) result.desktop[key] = desktop[key] === true;
+  if (['None', 'Hide', 'Still', 'Mute', 'Alternate habitat'].includes(desktop.notes)) result.desktop.notes = desktop.notes;
   if (Array.isArray(v.room)) result.room = readRoom(v.room);
   if (Array.isArray(v.habitats)) result.habitats = v.habitats.filter(h => h && clean(h.name, 24)
     && [0, 1].includes(h.display) && validRegion(h.region)).slice(0, 8).map(h => ({ ...h, room: readRoom(h.room) }));
@@ -580,9 +610,18 @@ function readLife(v) {
   }
   return result;
 }
+function percent(value) { return Number.isInteger(value) && value >= 0 && value <= 100; }
 function readRoom(values) {
   if (!Array.isArray(values)) return [];
-  return values.filter(r => r && lists.Furniture.slice(1).includes(r.item) && Number.isInteger(r.x) && r.x >= 0 && r.x <= 100).slice(0, 3);
+  const occupied = new Set();
+  return values.flatMap(r => {
+    if (!r || !roomTypes().includes(r.item) || !percent(r.x) || r.depth !== undefined && !percent(r.depth)) return [];
+    const depth = r.depth ?? 100;
+    const key = r.x + ':' + depth;
+    if (occupied.has(key)) return [];
+    occupied.add(key);
+    return [{ item: r.item, x: r.x, depth, color: Object.hasOwn(roomColors, r.color) ? r.color : 'Original' }];
+  }).slice(0, 8);
 }
 let toyEnd = 0;
 let toyTarget = 0;
@@ -590,7 +629,113 @@ let pairRestUntil = 0;
 let soundContext;
 let reminderKey = '';
 let pointerStart;
-let lastLifeFrame = 0;
+let blanketUntil = 0;
+let nextIdleMoment = performance.now() + 45000;
+let teamworkUntil = 0;
+let visitorUntil = 0;
+let nextVisitor = performance.now() + 120000;
+let pretendBattery = false;
+let pretendFullscreen = false;
+function demoMode() {
+  const policies = state.life.desktop;
+  if (policies.fullPause && (pretendFullscreen || document.fullscreenElement)) return 'Still';
+  return el('sample').hidden ? 'None' : policies.notes ?? 'None';
+}
+let roomLift = 0;
+let roomVisit;
+let nextVisit = 0;
+let roomEditing = false;
+let dragRoom;
+let roomSpace;
+function roomMetrics(space, item) {
+  const size = Math.min(42, space.w / 3, space.h);
+  return { size, x: space.x + (space.w - size) * item.x / 100, y: space.y + (space.h - size) * item.depth / 100 };
+}
+function visitRoom(show, space, size, now, active) {
+  const room = state.life.room;
+  if (!active || !show || size <= 0 || !room.length || roomEditing || focusEnd || isQuiet() || now < toyEnd || now < blanketUntil) {
+    roomVisit = null;
+    roomLift = 0;
+    return null;
+  }
+  if (roomVisit && !room.includes(roomVisit.item)) roomVisit = null;
+  if (!roomVisit && now >= nextVisit) {
+    const priority = [['WaterBowl', state.care.hydration], ['FoodBowl', state.care.fullness],
+      ['DogBed', state.care.energy], ['Cushion', state.care.energy], ['ToyBasket', state.care.fun]]
+      .sort((a, b) => a[1] - b[1]).filter(([, value]) => value < 60);
+    const requested = priority.map(([type]) => room.find(item => item.item === type)).find(Boolean);
+    const explore = room.filter(item => !['FoodBowl', 'WaterBowl'].includes(item.item));
+    const item = requested ?? explore[Math.floor(now / 1000) % explore.length];
+    if (item) roomVisit = { item };
+    else nextVisit = now + 2500;
+  }
+  if (!roomVisit) {
+    roomLift = Math.max(0, roomLift - 2);
+    return null;
+  }
+  const { item } = roomVisit;
+  const object = roomMetrics(space, item);
+  const x = clamp(object.x + (object.size - size) / 2 - space.x, 0,
+    Math.max(0, (sharedProfile() ? space.w / 2 : space.w) - size));
+  const climber = ['Ramp', 'Shelf', 'WindowPerch'].includes(item.item);
+  const heightGain = climber ? object.size * .42 : 0;
+  const lift = clamp(space.y + space.h - object.y - object.size + heightGain, 0, space.h - size);
+  const step = state.motion ? Infinity : Math.min(Math.max(now - lastFrame, 1), 50) * .075;
+  if (Math.abs(x - position) > .5) direction = x < position ? -1 : 1;
+  position += clamp(x - position, -step, step);
+  roomLift = clamp(roomLift + clamp(lift - roomLift, -step, step), 0, space.h - size);
+  if (!roomVisit.until && (Math.abs(position - x) > .5 || Math.abs(roomLift - lift) > .5)) return 'walk';
+  if (!roomVisit.until) {
+    const type = item.item;
+    roomVisit.pose = ['DogBed', 'Cushion', 'Blanket'].includes(type) ? 'sleep'
+      : ['CardboardBox', 'Hideout', 'Tunnel'].includes(type) ? 'hide'
+      : ['FoodBowl', 'WaterBowl'].includes(type) ? 'eat' : 'trick';
+    const care = { FoodBowl: 'fullness', WaterBowl: 'hydration', DogBed: 'energy', Cushion: 'energy',
+      Blanket: 'energy', ToyBasket: 'fun', ScratchingPost: 'fun' }[type];
+    if (care) state.care[care] = Math.min(100, state.care[care] + (roomVisit.pose === 'eat' ? 45 : 12));
+    roomVisit.until = now + (roomVisit.pose === 'sleep' ? 4500 : 2400);
+    if (type === 'Door' && state.life.habitats.length >= 2) {
+      const current = state.life.habitats.findIndex(h => h.room === room);
+      const next = state.life.habitats[(current + 1) % state.life.habitats.length];
+      useSavedHabitat(next);
+      nextVisit = now + 12000;
+      return null;
+    }
+    el('room-activity').textContent = `${state.name} is ${{ sleep: 'resting at', hide: 'hiding in', eat: 'using', trick: 'exploring' }[roomVisit.pose]} the ${itemLabel(type).toLowerCase()}.`;
+    if (care) { save(); renderCare(); }
+  }
+  if (now < roomVisit.until) return roomVisit.pose;
+  roomVisit = null;
+  nextVisit = now + 5000;
+  react('idle', 2400, now);
+  return null;
+}
+function paintRoom(show, space) {
+  roomSpace = space;
+  const signature = JSON.stringify([show, space, state.life.room, state.topmost, roomEditing]);
+  if (signature === roomSignature) return;
+  roomSignature = signature;
+  desktop.querySelectorAll('.habitat-object').forEach(item => item.remove());
+  if (!show && !roomEditing) return;
+  state.life.room.forEach((item, index) => {
+    const object = document.createElement('span');
+    const label = itemLabel(item.item);
+    object.className = 'habitat-object' + (state.topmost ? ' on-top' : '');
+    object.dataset.item = item.item;
+    object.dataset.index = index;
+    object.title = label;
+    object.setAttribute('role', 'img');
+    object.setAttribute('aria-label', label);
+    placeRoomObject(object, item, space);
+    desktop.insertBefore(object, pet);
+  });
+}
+function placeRoomObject(object, item, space) {
+  const { x, y, size } = roomMetrics(space, item);
+  Object.assign(object.style, { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px' });
+  object.style.setProperty('--object-color', roomColors[item.color]);
+}
+
 let roomSignature = '';
 const lifeMessage = text => { el('life-message').textContent = text; };
 function companionProfile() {
@@ -608,7 +753,7 @@ function isQuiet() {
 }
 function remember(text) { state.life.memories = [{text, at: Date.now()}, ...state.life.memories].slice(0, 12); }
 function makeSound() {
-  if (!state.life.sounds || !state.life.volume || isQuiet() || focusEnd || !window.AudioContext) return;
+  if (!state.life.sounds || !state.life.volume || demoMode() === 'Mute' || isQuiet() || focusEnd || !window.AudioContext) return;
   try {
     soundContext ??= new AudioContext();
     void soundContext.resume().catch(() => {});
@@ -637,19 +782,28 @@ function playWithToy(x) {
   const width = desktopSize.width;
   toyTarget = clamp(x ?? width * (r.x + r.w * .4) / 100, width * r.x / 100 + 8,
     width * (r.x + r.w * (sharedProfile() ? .5 : 1)) / 100 - 8);
-  toyEnd = performance.now() + 4500;
+  const duration = state.life.playroom.style === 'Short bursts' ? 2400 : state.life.playroom.style === 'Tease' ? 5500 : 4500;
+  toyEnd = performance.now() + duration;
   pairRestUntil = sharedProfile() ? toyEnd + 3500 : 0;
-  react(state.motion ? 'trick' : 'walk', 4500);
+  react(state.motion ? 'trick' : 'walk', duration);
   save();
   renderLife();
 }
 function paintLife(show, space, size, now, moving) {
-  const shared = sharedProfile();
+  if (show && moving && now >= nextVisitor) {
+    nextVisitor = now + 300000;
+    if (!sharedProfile()) {
+      visitorUntil = now + 10000;
+      message('A neighbor came to visit.');
+    }
+  }
+  const visiting = now < visitorUntil;
+  const shared = sharedProfile() || (visiting ? { species: state.species === 'cat' ? 'dog' : 'cat', coat: 'Silver' } : null);
   const second = el('shared-pet');
   second.hidden = !show || !shared;
   if (!second.hidden) {
     const motion = moving && now < toyEnd;
-    const pose = focusEnd || (now >= toyEnd && now < pairRestUntil) ? 'sleep' : motion ? 'nudge' : 'idle';
+    const pose = focusEnd || (now >= toyEnd && now < pairRestUntil) ? 'sleep' : motion || now < teamworkUntil ? 'nudge' : visiting ? 'greet' : 'idle';
     const width = Math.min(size, space.w / 2);
     const offset = motion ? Math.abs(Math.sin(now / 680)) * Math.max(0, space.w / 2 - width) : 0;
     Object.assign(second.style, { left: `${space.x + space.w / 2 + offset}px`, top: `${space.y + space.h - width}px`,
@@ -663,29 +817,15 @@ function paintLife(show, space, size, now, moving) {
     const left = clamp(toyTarget, space.x + 8, space.x + space.w - 8);
     Object.assign(toy.style, { left: `${left - 7}px`, top: `${space.y + space.h - 16}px`, width: '14px', height: '14px' });
     toy.dataset.species = state.species;
+    const design = state.life.playroom;
+    toy.dataset.shape = design.shape ?? '';
+    toy.style.backgroundColor = roomColors[design.color] ?? '';
+    const rest = design.toyMotion === 'Flutter' ? 12 : design.toyMotion === 'Bounce' ? 8 : 0;
+    toy.style.transform = state.motion ? '' : `translateY(${-rest * Math.abs(Math.sin(now / 170))}px)`;
   }
   toy.classList.toggle('on-top', state.topmost);
   pet.dataset.accessory = state.life.accessory;
-  const signature = JSON.stringify([show, space, state.life.room, state.topmost]);
-  if (signature !== roomSignature) {
-    roomSignature = signature;
-    desktop.querySelectorAll('.room-object').forEach(item => item.remove());
-    if (show) for (const item of state.life.room) {
-      const object = document.createElement('span');
-      object.className = state.topmost ? 'room-object on-top' : 'room-object';
-      object.textContent = item.item.replace(/([a-z])([A-Z])/g, '$1 $2');
-      const width = Math.min(92, space.w / 3);
-      Object.assign(object.style, { width: `${width}px`, left: `${space.x + (space.w - width) * item.x / 100}px`, top: `${space.y + space.h - 25}px` });
-      desktop.insertBefore(object, pet);
-    }
-  }
-  if (show && moving && now >= toyEnd && now - lastLifeFrame > 7000) {
-    const close = state.life.room.find(item => Math.abs(item.x / 100 * space.w - position) < 18);
-    if (close) {
-      lastLifeFrame = now;
-      react(['DogBed','Cushion'].includes(close.item) ? 'sleep' : close.item === 'ToyBasket' ? 'nudge' : 'trick', 1600);
-    }
-  }
+  paintRoom(show, space);
 }
 function checkReminder() {
   if (isQuiet() || focusEnd) return;
@@ -696,7 +836,7 @@ function checkReminder() {
   const reminders = state.life.reminders.filter(item => item.time === time);
   if (!reminders.length) return;
   reminderKey = key;
-  const text = `${state.name} · ${reminders.map(item => item.type).join(', ')}`;
+  const text = `${state.name} � ${reminders.map(item => item.type).join(', ')}`;
   message(text);
   if (state.life.bubble && !pet.hidden) {
     const bubble = document.createElement('span');
@@ -717,10 +857,10 @@ function renderLife() {
   el('accessory').options[1].disabled = p.toys < 3;
   el('accessory').options[2].disabled = p.focus < 3;
   el('accessory').value = p.accessory;
-  el('unlocks').textContent = `Bandana ${Math.min(p.toys, 3)}/3 toy plays · Collar ${Math.min(p.focus, 3)}/3 focus sessions`;
+  el('unlocks').textContent = `Bandana ${Math.min(p.toys, 3)}/3 toy plays � Collar ${Math.min(p.focus, 3)}/3 focus sessions`;
   el('scrapbook').replaceChildren(...p.memories.map(item => {
     const row = document.createElement('li');
-    row.textContent = `${new Date(item.at).toLocaleDateString()} · ${item.text}`;
+    row.textContent = `${new Date(item.at).toLocaleDateString()} � ${item.text}`;
     return row;
   }));
   el('saved-habitats').replaceChildren(...p.habitats.map((h, index) => new Option(h.name, index)));
@@ -732,9 +872,13 @@ function renderLife() {
     button.onclick = () => { p.reminders.splice(index, 1); save(); renderLife(); };
     return button;
   }));
-  for (const [index, select] of [...el('room-items').querySelectorAll('select')].entries()) {
-    select.value = p.room[index]?.item ?? 'None';
-    select.parentElement.nextElementSibling.querySelector('input').value = p.room[index]?.x ?? index * 50;
+  for (const [index, row] of [...el('room-items').children].entries()) {
+    const item = p.room[index];
+    row.querySelector('select').value = item?.item ?? 'None';
+    const [x, depth] = row.querySelectorAll('input');
+    x.value = item?.x ?? index * 14;
+    depth.value = item?.depth ?? 100;
+    row.querySelectorAll('select')[1].value = item?.color ?? 'Original';
   }
 }
 function restoreControls() {
@@ -758,6 +902,15 @@ function refreshLifeFields() {
     else field.value = state.life[key];
   }
 }
+function useSavedHabitat(habitat) {
+  state.display = habitat.display;
+  state.regions[state.display] = habitat.region;
+  state.life.room = habitat.room;
+  position = 0;
+  roomVisit = null;
+  save();
+  restoreControls();
+}
 function setupLife() {
   refreshLifeFields();
   for (const [key, id] of Object.entries(lifeFields)) {
@@ -769,28 +922,80 @@ function setupLife() {
       if (key === 'sounds') makeSound();
     };
   }
-  for (let index = 0; index < 3; index++) {
-    const label = document.createElement('label');
-    label.textContent = `Object ${index + 1}`;
+  for (let index = 0; index < 8; index++) {
+    const row = document.createElement('div');
+    const field = (name, control) => {
+      const label = document.createElement('label');
+      label.append(name, control);
+      row.append(label);
+    };
     const select = document.createElement('select');
-    select.replaceChildren(...lists.Furniture.map(name => new Option(name.replace(/([a-z])([A-Z])/g, '$1 $2'), name)));
-    label.append(select);
-    const location = document.createElement('label');
-    location.textContent = 'Position (%)';
-    const x = document.createElement('input');
-    Object.assign(x, { type: 'number', min: '0', max: '100' });
-    location.append(x);
-    el('room-items').append(label, location);
+    select.replaceChildren(...['None', ...roomTypes()].map(name => new Option(itemLabel(name), name)));
+    field(`Object ${index + 1}`, select);
+    for (const label of ['Left to right (%)', 'Top to bottom (%)']) {
+      const input = document.createElement('input');
+      Object.assign(input, { type: 'number', min: '0', max: '100' });
+      field(label, input);
+    }
+    const color = document.createElement('select');
+    color.replaceChildren(...Object.keys(roomColors).map(name => new Option(name, name)));
+    field('Color', color);
+    el('room-items').append(row);
   }
   el('save-layout').onclick = () => {
-    const draft = [...el('room-items').querySelectorAll('select')].map(select =>
-      ({ item: select.value, x: select.parentElement.nextElementSibling.querySelector('input').valueAsNumber })).filter(r => r.item !== 'None');
-    if (readRoom(draft).length !== draft.length || new Set(draft.map(r => r.x)).size !== draft.length) {
-      lifeMessage('Give each object a different position between 0 and 100.'); return;
+    const draft = [...el('room-items').children].map(row => {
+      const [type, color] = row.querySelectorAll('select');
+      const [x, depth] = row.querySelectorAll('input');
+      return { item: type.value, x: x.valueAsNumber, depth: depth.valueAsNumber, color: color.value };
+    }).filter(r => r.item !== 'None');
+    const layout = readRoom(draft);
+    if (layout.length !== draft.length) {
+      lifeMessage('Give each object a distinct spot with both coordinates between 0 and 100.'); return;
     }
-    state.life.room = draft;
-    save(); lifeMessage('Room layout saved.');
+    state.life.room = layout;
+    save(); renderLife(); lifeMessage('Room layout saved.');
   };
+  el('arrange-room').onclick = () => {
+    roomEditing = !roomEditing;
+    desktop.classList.toggle('arranging-room', roomEditing);
+    el('arrange-room').setAttribute('aria-pressed', roomEditing);
+    el('arrange-room').textContent = roomEditing ? 'Finish arranging' : 'Arrange on desktop';
+    if (roomEditing) desktop.scrollIntoView({ block: 'nearest' });
+  };
+  desktop.addEventListener('pointerdown', event => {
+    const object = event.target.closest('.habitat-object');
+    if (!roomEditing || !object || dragRoom) return;
+    event.preventDefault();
+    const item = state.life.room[Number(object.dataset.index)];
+    dragRoom = { object, item, id: event.pointerId, startX: event.clientX, startY: event.clientY, draft: item };
+    desktop.setPointerCapture(event.pointerId);
+  });
+  desktop.addEventListener('pointermove', event => {
+    if (event.pointerId !== dragRoom?.id) return;
+    const { object, item, startX, startY } = dragRoom;
+    const { size } = roomMetrics(roomSpace, item);
+    const x = clamp(Math.round(item.x + (event.clientX - startX) / Math.max(1, roomSpace.w - size) * 100), 0, 100);
+    const depth = clamp(Math.round(item.depth + (event.clientY - startY) / Math.max(1, roomSpace.h - size) * 100), 0, 100);
+    dragRoom.draft = { ...item, x, depth };
+    placeRoomObject(object, dragRoom.draft, roomSpace);
+  });
+  const finishDrag = event => {
+    if (event.pointerId !== dragRoom?.id) return;
+    const { item, draft } = dragRoom;
+    dragRoom = null;
+    if (event.type === 'pointerup' && state.life.room.includes(item)) {
+      if (state.life.room.some(other => other !== item && other.x === draft.x && other.depth === draft.depth))
+        lifeMessage('That spot is already occupied.');
+      else {
+        state.life.room = state.life.room.map(other => other === item ? draft : other);
+        save(); renderLife(); lifeMessage('Object moved.');
+      }
+    }
+    roomSignature = '';
+  };
+  desktop.addEventListener('pointerup', finishDrag);
+  desktop.addEventListener('pointercancel', finishDrag);
+  desktop.addEventListener('lostpointercapture', finishDrag);
   el('switch-pet').onclick = () => {
     const other = state.life.other;
     if (!other) return;
@@ -802,10 +1007,17 @@ function setupLife() {
     save(); restoreControls();
   };
   el('play-toy').onclick = () => playWithToy();
-  pet.addEventListener('pointerdown', event => { pointerStart = event.clientX; pet.setPointerCapture(event.pointerId); });
+  pet.addEventListener('pointerdown', event => { pointerStart = { x: event.clientX, y: event.clientY }; pet.setPointerCapture(event.pointerId); });
   pet.addEventListener('pointerup', event => {
-    if (pointerStart !== undefined && Math.abs(event.clientX - pointerStart) >= 5)
-      playWithToy(event.clientX - desktop.getBoundingClientRect().left);
+    if (pointerStart) {
+      const x = Math.abs(event.clientX - pointerStart.x);
+      const y = Math.abs(event.clientY - pointerStart.y);
+      if (y > x && y >= 7) {
+        react('greet', 2200);
+        message(`${state.name} leans into the stroke.`);
+        makeSound();
+      } else if (x >= 5) playWithToy(event.clientX - desktop.getBoundingClientRect().left);
+    }
     pointerStart = undefined;
   });
   pet.addEventListener('pointercancel', () => { pointerStart = undefined; });
@@ -825,8 +1037,7 @@ function setupLife() {
   el('load-room').onclick = () => {
     const habitat = state.life.habitats[Number(el('saved-habitats').value)];
     if (!habitat) return;
-    state.display = habitat.display; state.regions[state.display] = habitat.region; state.life.room = habitat.room;
-    position = 0; save(); restoreControls();
+    useSavedHabitat(habitat);
   };
   el('save-reminder').onclick = () => {
     const item = { time: el('reminder-time').value, type: el('reminder-type').value };
@@ -845,7 +1056,7 @@ function setupLife() {
     event.target.value = '';
     if (!file) return;
     try {
-      if (file.size > 32768) throw new Error();
+      if (file.size > 65536) throw new Error();
       const backup = JSON.parse(await file.text());
       if (backup?.PawPalBrowserBackup !== 1 || !backup.profile || !clean(backup.profile.name, 24)) throw new Error();
       const restored = readState(backup.profile);
@@ -858,6 +1069,257 @@ function setupLife() {
   renderLife();
 }
 
+const playGames = {
+  puzzle: ['Treat puzzle', ['Leaf', 'Star', 'Paw']],
+  hide: ['Hide and seek', ['Box', 'Bed', 'Tunnel']],
+  course: ['Obstacle course', ['Ramp', 'Tunnel', 'Perch']],
+  trick: ['Trick training', ['Sit', 'Turn', 'Paw']],
+  clicker: ['Clicker training', ['Wait', 'Click', 'Reward']],
+  teamwork: ['Teamwork', ['Lure', 'Pass', 'Catch']]
+};
+function validDate(value) { return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)); }
+let game;
+let breakTimer;
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function playroomMessage(text) { el('playroom-message').textContent = text; }
+function progressAction(key) {
+  const progress = state.life.playroom;
+  progress[key] = Math.min(9999, (progress[key] ?? 0) + 1);
+  save();
+  renderPlayroom();
+}
+function renderPlayroom() {
+  const progress = state.life.playroom;
+  el('play-wins').textContent = Object.keys(playGames).map(key => `${playGames[key][0]} ${progress[key] ?? 0}`).join(' � ');
+  el('treasures').textContent = (progress.treasures ?? []).join(' � ') || 'No treasures yet.';
+  el('dated-letter').textContent = progress.letter?.date <= todayKey() ? progress.letter.text : progress.letter
+    ? `Opens ${progress.letter.date}` : '';
+  for (const key of ['shape', 'toyMotion', 'style', 'color']) el('toy-' + key).value = progress[key] ?? el('toy-' + key).options[0].value;
+  const day = Date.now() - Number(el('recap-period').value) * 86400000;
+  const recents = state.care.journal.filter(entry => entry.when >= day);
+  const memories = state.life.memories.filter(entry => entry.at >= day);
+  el('recap-summary').textContent = `${recents.length} recent care entries � ${memories.length} saved memories`;
+  el('play-start').disabled = !state.name;
+  const policies = state.life.desktop;
+  for (const key of ['shortcuts', 'fullPause', 'batterySaver', 'startInTray']) el('simulate-' + key).checked = policies[key] === true;
+  el('simulate-notes').value = policies.notes ?? 'None';
+}
+function setupPlayroom() {
+  function nextCue() {
+    const { key, cues, index } = game;
+    const [name, moves] = playGames[key];
+    const target = cues[index];
+    el('game-clue').textContent = key === 'hide' ? `${name} � look near the ${moves[target].toLowerCase()}.`
+      : key === 'clicker' ? `Wait for the cue, then choose ${moves[target].toLowerCase()}.` : `${name} � ${moves[target]}`;
+    game.ready = key === 'clicker' ? performance.now() + 700 : 0;
+  }
+  el('play-start').onclick = () => {
+    const key = el('game').value;
+    if (key === 'teamwork' && !sharedProfile()) { playroomMessage('Adopt both companions and turn on Share habitat first.'); return; }
+    const moves = playGames[key][1];
+    const first = Math.floor(Math.random() * moves.length);
+    game = { key, cues: [first, (first + 1) % moves.length, (first + 2) % moves.length], index: 0 };
+    el('game-moves').replaceChildren(...moves.map((move, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = move;
+      button.onclick = () => {
+        if (!game || !state.name) return;
+        const now = performance.now();
+        if (key === 'clicker' && (now < game.ready || now > game.ready + 2400)) {
+          playroomMessage('Try the cue again.'); nextCue(); return;
+        }
+        if (game.cues[game.index] !== index) { react('nudge', 1000); playroomMessage('Try another choice.'); return; }
+        if (key === 'teamwork') teamworkUntil = now + 1200;
+        react('trick', 1200);
+        if (++game.index < game.cues.length) nextCue();
+        else {
+          progressAction(key);
+          game = null;
+          el('game-clue').textContent = '';
+          el('game-moves').replaceChildren();
+          playroomMessage('Round complete.');
+        }
+      };
+      return button;
+    }));
+    playroomMessage('');
+    nextCue();
+  };
+  el('groom').onclick = () => {
+    if (!state.name) return;
+    react('greet', 3500); progressAction('groom'); playroomMessage(`${state.name} settles in for a brush.`);
+  };
+  el('break').onclick = () => {
+    if (breakTimer) { clearTimeout(breakTimer); breakTimer = null; react('idle', 2400); playroomMessage('Break ended.'); return; }
+    if (!state.name) return;
+    react('sleep', 120000); playroomMessage('Two-minute pet break. Press again to end it early.');
+    breakTimer = setTimeout(() => { breakTimer = null; playroomMessage('Break finished.'); }, 120000);
+  };
+  el('letter-save').onclick = () => {
+    const date = el('letter-date').value;
+    const note = el('letter-text').value.trim();
+    if (!state.name || !validDate(date) || !clean(note, 160) || !note) { playroomMessage('Choose a date and enter a short letter for your companion.'); return; }
+    state.life.playroom.letter = { date, text: note };
+    save(); renderPlayroom(); playroomMessage('Letter saved.');
+  };
+  for (const key of ['shape', 'toyMotion', 'style', 'color'])
+    el('toy-' + key).onchange = event => { state.life.playroom[key] = event.target.value; save(); };
+  el('keyboard-toy').onclick = () => {
+    const region = state.regions[state.display];
+    playWithToy(desktopSize.width * (region.x + region.w * Number(el('toy-distance').value) / 100) / 100);
+  };
+  el('recap-period').onchange = renderPlayroom;
+  el('blanket').onclick = () => {
+    if (!state.name || !state.life.room.some(item => ['Blanket', 'DogBed'].includes(item.item))) {
+      playroomMessage('Place a blanket or bed in the habitat first.'); return;
+    }
+    blanketUntil = performance.now() + 12000;
+    react('sleep', 12000);
+    playroomMessage(`${state.name} is tucked under the blanket.`);
+  };
+  el('sticker').onclick = () => {
+    if (state.name) void exportSticker().catch(() => playroomMessage('The sticker could not be saved.'));
+  };
+  for (const key of ['shortcuts', 'fullPause', 'batterySaver', 'startInTray', 'notes'])
+    el('simulate-' + key).onchange = event => {
+      const field = event.target;
+      state.life.desktop[key] = field.type === 'checkbox' ? field.checked : field.value;
+      save();
+    };
+  el('pretend-battery').onchange = event => { pretendBattery = event.target.checked; };
+  el('pretend-full').onchange = event => { pretendFullscreen = event.target.checked; };
+  document.addEventListener('keydown', event => {
+    if (!state.life.desktop.shortcuts || !event.altKey || !event.shiftKey || event.repeat) return;
+    if (event.code === 'KeyP') toggleVisibility();
+    else if (event.code === 'KeyO') showPage('pet');
+    else if (event.code === 'KeyI') { state.pass = !state.pass; save(); restoreControls(); }
+    else return;
+    event.preventDefault();
+  });
+  el('photo').onclick = () => {
+    const image = el('desktop-sprite');
+    if (!state.name || !image.naturalWidth) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 384;
+    canvas.height = 384;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#281e39';
+    context.fillRect(0, 0, 384, 384);
+    context.imageSmoothingEnabled = false;
+    context.filter = image.style.filter || 'none';
+    context.drawImage(image, 0, 0, 384, 384);
+    canvas.toBlob(blob => { if (blob) downloadFile(blob, 'PawPal-portrait.png'); });
+  };
+  el('blueprint-export').onclick = () => {
+    const room = new Blob([JSON.stringify({ PawPalBrowserRoom: 1, items: state.life.room }, null, 2)], { type:'application/json' });
+    downloadFile(room, 'PawPal-room.json');
+  };
+  el('blueprint-import').onchange = async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 8192) throw new Error();
+      const blueprint = JSON.parse(await file.text());
+      if (blueprint?.PawPalBrowserRoom !== 1 || !Array.isArray(blueprint.items)) throw new Error();
+      const items = readRoom(blueprint.items);
+      if (items.length !== blueprint.items.length) throw new Error();
+      if (!confirm('Replace the current furniture layout with this blueprint?')) return;
+      state.life.room = items;
+      save(); renderLife(); playroomMessage('Blueprint placed.');
+    } catch { playroomMessage('Choose a valid PawPal browser room blueprint.'); }
+  };
+}
+async function exportSticker() {
+  const size = 48;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = false;
+  const palette = [[0, 0, 0]];
+  const lookup = new Map();
+  const petFrames = [];
+  for (let frame = 0; frame < 3; frame++) {
+    const image = new Image();
+    sprite(image, state.species, 'greet', frame, state.coat);
+    await image.decode();
+    ctx.clearRect(0, 0, size, size);
+    ctx.filter = image.style.filter || 'none';
+    ctx.drawImage(image, 0, 0, size, size);
+    const pixels = ctx.getImageData(0, 0, size, size).data;
+    const framePixels = [];
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] < 128) { framePixels.push(0); continue; }
+      const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
+      const key = rgb.join(',');
+      if (!lookup.has(key)) {
+        if (palette.length === 256) throw new Error('Too many sticker colors');
+        lookup.set(key, palette.length);
+        palette.push(rgb);
+      }
+      framePixels.push(lookup.get(key));
+    }
+    petFrames.push(framePixels);
+  }
+  const bytes = [...'GIF89a'].map(c => c.charCodeAt(0));
+  const short = n => bytes.push(n & 255, n >> 8);
+  short(size); short(size);
+  bytes.push(247, 0, 0);
+  for (let i = 0; i < 256; i++) bytes.push(...(palette[i] ?? [0, 0, 0]));
+  bytes.push(33, 255, 11, ...[...'NETSCAPE2.0'].map(c => c.charCodeAt(0)), 3, 1, 0, 0, 0);
+  for (const frame of petFrames) {
+    bytes.push(33, 249, 4, 9, 22, 0, 0, 0, 44);
+    short(0); short(0); short(size); short(size);
+    bytes.push(0, 8);
+    const blocks = [];
+    let pending = 0;
+    let bits = 0;
+    const put = code => {
+      pending |= code << bits;
+      bits += 9;
+      while (bits >= 8) { blocks.push(pending & 255); pending >>= 8; bits -= 8; }
+    };
+    // Clear the LZW table before each group so literal pixels stay nine bits wide.
+    for (let i = 0; i < frame.length; i++) {
+      if (i % 240 === 0) put(256);
+      put(frame[i]);
+    }
+    put(257);
+    if (bits) blocks.push(pending & 255);
+    for (let i = 0; i < blocks.length; i += 255) {
+      const block = blocks.slice(i, i + 255);
+      bytes.push(block.length, ...block);
+    }
+    bytes.push(0);
+  }
+  bytes.push(59);
+  downloadFile(new Blob([new Uint8Array(bytes)], { type:'image/gif' }), 'PawPal-sticker.gif');
+}
+function downloadFile(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function advancePlayroom() {
+  if (!state.name || state.hidden || exited || isQuiet() || focusEnd) return;
+  const progress = state.life.playroom;
+  const day = todayKey();
+  if (progress.delivery === day) return;
+  const items = ['Smooth pebble', 'Paper star', 'Fluffy feather', 'Lucky leaf', 'Tiny acorn', 'Blue ribbon', 'Heart button', 'Sea glass'];
+  const item = items[Math.floor(Date.parse(day) / 86400000) % items.length];
+  progress.treasures = [...new Set([...(progress.treasures ?? []), item])].slice(-8);
+  progress.delivery = day;
+  save(); renderPlayroom();
+  playroomMessage(`${state.name} brought a ${item.toLowerCase()}.`);
+}
+
 new ResizeObserver(([entry]) => {
   desktopSize = entry.contentRect;
   paint(performance.now());
@@ -865,12 +1327,14 @@ new ResizeObserver(([entry]) => {
 if (state.life.gentle) state.care.updated = Date.now();
 updateCare();
 setupLife();
+setupPlayroom();
 renderSettings();
 renderCare(undefined, true);
 if (state.name) message(`${state.name} is home.`);
+if (state.life.desktop.startInTray) el('dashboard').hidden = true;
 let frameRequest;
 function animate(now) {
-  if (now - lastFrame >= 30) {
+  if (now - lastFrame >= (pretendBattery && state.life.desktop.batterySaver ? 145 : 30)) {
     paint(now);
     lastFrame = now;
   }
@@ -888,4 +1352,4 @@ document.addEventListener('visibilitychange', () => {
 });
 frameRequest = requestAnimationFrame(animate);
 setInterval(() => refreshFocus(performance.now()), 250);
-setInterval(() => { if (!exited && state.name) { updateCare(); renderCare(); checkReminder(); } }, 15000);
+setInterval(() => { if (!exited && state.name) { updateCare(); renderCare(); checkReminder(); advancePlayroom(); } }, 15000);

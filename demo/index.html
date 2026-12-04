@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Try PawPal's desktop companion, custom habitats, and Pet Studio in your browser.">
-  <title>PawPal · Browser demo</title>
+  <title>PawPal � Browser demo</title>
   <link rel="stylesheet" href="preview.css">
   <script src="preview.js" defer></script>
 </head>
@@ -17,8 +17,8 @@
       <section class="desktop-panel" aria-labelledby="desktop-title">
         <header class="panel-top"><h2 id="desktop-title">Virtual desktop</h2><label class="inline">Display <select id="display"><option value="0">Main</option><option value="1">Second</option></select></label></header>
         <div id="desktop" class="desktop">
-          <button id="sample-open" class="desktop-shortcut" type="button">▤ <span>Notes</span></button>
-          <div id="sample" class="sample" hidden><div class="sample-title">Notes<button id="sample-close" aria-label="Close notes" type="button">×</button></div><textarea aria-label="Sample notes" placeholder="Try clicking or typing here."></textarea></div>
+          <button id="sample-open" class="desktop-shortcut" type="button">? <span>Notes</span></button>
+          <div id="sample" class="sample" hidden><div class="sample-title">Notes<button id="sample-close" aria-label="Close notes" type="button">�</button></div><textarea aria-label="Sample notes" placeholder="Try clicking or typing here."></textarea></div>
           <div id="habitat-guide" class="habitat-guide" hidden></div>
           <div id="furniture" aria-hidden="true" hidden></div>
           <div id="shared-pet" aria-hidden="true" hidden><img alt=""></div>
@@ -26,7 +26,7 @@
           <button id="desktop-pet" aria-label="Open companion controls" type="button" hidden><img id="desktop-sprite" alt=""></button>
           <div id="editor" class="editor" hidden aria-label="Habitat drawing area"></div>
         </div>
-        <div class="taskbar"><button id="open-dashboard" aria-controls="dashboard" type="button">PawPal</button><button id="tray-toggle" aria-expanded="false" aria-controls="tray" type="button">▴ Tray</button></div>
+        <div class="taskbar"><button id="open-dashboard" aria-controls="dashboard" type="button">PawPal</button><button id="tray-toggle" aria-expanded="false" aria-controls="tray" type="button">? Tray</button></div>
         <div id="tray" class="tray" hidden><button type="button" data-command="dashboard">Open PawPal</button><button type="button" data-command="hide">Hide companion</button><button type="button" data-command="click">Toggle full click-through</button><button type="button" data-command="habitat">Edit habitat</button><button type="button" data-command="Feed">Feed</button><button type="button" data-command="Play">Play</button><button type="button" data-command="Talk">Talk</button><button type="button" data-command="Nap">Take a nap</button><button type="button" data-command="focus">Start or end focus</button><button type="button" data-command="exit">Exit PawPal</button></div>
         <form id="habitat-form" hidden>
           <p>Drag an empty area to draw, drag inside the habitat to move it, or drag an edge to resize. You can also use the percentage fields.</p>
@@ -36,8 +36,8 @@
         <p id="desktop-message" class="desktop-message" role="status">Choose a cat or dog to get started.</p>
       </section>
       <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
-        <header class="panel-top"><h2 id="dashboard-title">PawPal</h2><button id="close-dashboard" aria-label="Close dashboard" type="button">×</button></header>
-        <div class="tabs" aria-label="Dashboard sections"><button type="button" aria-pressed="true" data-page="pet">Companion</button><button type="button" aria-pressed="false" data-page="room">Desktop</button><button type="button" aria-pressed="false" data-page="studio">Pet Studio</button><button type="button" aria-pressed="false" data-page="life">Routines</button></div>
+        <header class="panel-top"><h2 id="dashboard-title">PawPal</h2><button id="close-dashboard" aria-label="Close dashboard" type="button">�</button></header>
+        <div class="tabs" aria-label="Dashboard sections"><button type="button" aria-pressed="true" data-page="pet">Companion</button><button type="button" aria-pressed="false" data-page="room">Desktop</button><button type="button" aria-pressed="false" data-page="studio">Pet Studio</button><button type="button" aria-pressed="false" data-page="life">Routines</button><button type="button" aria-pressed="false" data-page="playroom">Playroom</button></div>
         <div class="page" data-panel="pet">
           <div class="portrait"><img id="pet" src="../assets/pets/cat/idle-0.png" alt="Orange tabby"></div>
           <form id="adopt"><div class="fields">
@@ -49,7 +49,7 @@
           </div><button id="adopt-button" class="primary" type="submit">Welcome home</button></form>
           <section id="care" hidden aria-labelledby="mood">
             <div class="care-heading"><h3 id="mood"></h3><span id="bond"></span></div>
-            <div class="meters"><label>Fullness <meter id="fullness" min="0" max="100"></meter></label><label>Fun <meter id="fun" min="0" max="100"></meter></label><label>Energy <meter id="energy" min="0" max="100"></meter></label></div>
+            <div class="meters"><label>Fullness <meter id="fullness" min="0" max="100"></meter></label><label>Hydration <meter id="hydration" min="0" max="100"></meter></label><label>Fun <meter id="fun" min="0" max="100"></meter></label><label>Energy <meter id="energy" min="0" max="100"></meter></label></div>
             <p id="reply" role="status"></p>
             <div class="actions"><button type="button" data-action="Feed">Feed</button><button type="button" data-action="Play">Play</button><button type="button" data-action="Talk">Talk</button><button type="button" data-action="Nap">Nap</button></div>
             <details><summary>Bond journal</summary><ol id="journal"></ol></details>
@@ -88,9 +88,44 @@
           <h3>Saved habitats</h3>
           <div class="fields"><label>Habitat name <input id="habitat-name" maxlength="24"></label><label>Saved habitat <select id="saved-habitats"></select></label></div>
           <div class="actions"><button id="save-room" type="button">Save habitat</button><button id="load-room" type="button">Use saved habitat</button></div>
-          <h3>Room layout</h3><div id="room-items" class="fields"></div><button id="save-layout" type="button">Save room layout</button>
+          <h3>Interactive habitat</h3>
+          <p>Place up to eight objects. Drag them on the desktop with Arrange turned on, or use the position fields. Select None to remove an object.</p>
+          <button id="arrange-room" type="button" aria-pressed="false">Arrange on desktop</button>
+          <div id="room-items" class="room-fields"></div><button id="save-layout" type="button">Save room layout</button>
+          <p id="room-activity" role="status"></p>
           <h3>Backups</h3><div class="actions"><button id="backup" type="button">Export full backup</button><label class="file-button">Restore backup<input id="restore" type="file" accept=".json,application/json"></label></div>
           <p id="life-message" role="status"></p>
+        </div>
+        <div class="page" data-panel="playroom" hidden>
+          <h3>Play with your pet</h3>
+          <label>Activity <select id="game"><option value="puzzle">Treat puzzle</option><option value="hide">Hide and seek</option><option value="course">Obstacle course</option><option value="trick">Trick training</option><option value="clicker">Clicker training</option><option value="teamwork">Teamwork</option></select></label>
+          <div class="actions"><button id="play-start" type="button">Start round</button><button id="groom" type="button">Brush pet</button><button id="break" type="button">Pet break</button><button id="blanket" type="button">Tuck under blanket</button></div>
+          <p id="game-clue" aria-live="polite"></p><div id="game-moves" class="actions"></div><p id="play-wins"></p>
+          <h3>Toy workshop</h3>
+          <div class="fields">
+            <label>Shape <select id="toy-shape"><option>Ball</option><option>Yarn</option><option>Feather</option></select></label>
+            <label>Motion <select id="toy-toyMotion"><option>Roll</option><option>Bounce</option><option>Flutter</option></select></label>
+            <label>Style <select id="toy-style"><option>Chase</option><option>Tease</option><option>Short bursts</option></select></label>
+            <label>Color <select id="toy-color"><option>Original</option><option>Lavender</option><option>Mint</option><option>Amber</option></select></label>
+          </div>
+          <label>Throw position <input id="toy-distance" type="range" min="0" max="100" value="65"></label>
+          <button id="keyboard-toy" type="button">Throw toy</button>
+          <h3>Keepsakes</h3><p id="treasures"></p>
+          <div class="fields"><label>Open letter on <input id="letter-date" type="date"></label><label>Letter <input id="letter-text" maxlength="160"></label></div>
+          <button id="letter-save" type="button">Save letter</button><p id="dated-letter"></p>
+          <label>Recap period <select id="recap-period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label><p id="recap-summary"></p>
+          <div class="actions"><button id="photo" type="button">Save pet portrait</button><button id="sticker" type="button">Save GIF sticker</button><button id="blueprint-export" type="button">Export room blueprint</button><label class="file-button">Import room blueprint<input id="blueprint-import" type="file" accept=".json,application/json"></label></div>
+          <details>
+            <summary>Simulated Windows integrations</summary>
+            <div class="toggles"><label><input id="simulate-shortcuts" type="checkbox"> Demo shortcuts (Alt+Shift+P, O, I)</label>
+              <label><input id="simulate-startInTray" type="checkbox"> Reload with dashboard closed</label>
+              <label><input id="simulate-fullPause" type="checkbox"> Pause in fullscreen</label>
+              <label><input id="pretend-full" type="checkbox"> Simulate fullscreen</label>
+              <label><input id="simulate-batterySaver" type="checkbox"> Battery saver</label>
+              <label><input id="pretend-battery" type="checkbox"> Simulate battery power</label></div>
+            <label>When demo Notes is open <select id="simulate-notes"><option>None</option><option>Hide</option><option>Still</option><option>Mute</option><option>Alternate habitat</option></select></label>
+          </details>
+          <p id="playroom-message" role="status"></p>
         </div>
       </section>
     </div>
