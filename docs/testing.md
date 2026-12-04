@@ -4,6 +4,16 @@
 
 From the repository root, restore the pinned dev dependencies with `dotnet restore --locked-mode`. Build with `dotnet build -c Release --no-restore` and run the cross-platform tests with `dotnet test tests/PawPal.Foundation.Tests -c Release --no-build --no-restore`. Package the Windows candidate with `python scripts/package_portable.py`. The script validates ZIP integrity, checks whether the executable targets x64, checks for the included runtime and licenses, and verifies the copied archive's SHA-256. These checks can run on Linux.
 
+## Windows UI smoke test
+
+Run this in a signed-in, unlocked Windows 11 x64 desktop with the pinned .NET SDK, a disposable Windows user profile, and the extracted candidate package. The harness requires an unused profile with no PawPal data directory. It only terminates processes it started and leaves the generated preferences in the disposable profile for inspection.
+
+```powershell
+dotnet run --project tests/PawPal.UITests -c Release -- "C:\QA\PawPal\PawPal.exe"
+```
+
+The test adopts a dog through UI Automation, applies a preset, opens and confirms the habitat editor, samples the pet window's physical dimensions and position, checks native layered, non-activating and click-through styles, and checks restart persistence. The process restart deliberately tests the saved state after termination. The manual gate covers normal tray exit, actual pointer pass-through, editor drawing and resizing, offline use on a machine without the SDK, and visual inspection.
+
 ## Interactive Windows 11 gate
 
 Record the build number, commit, ZIP checksum, Windows version, hardware, displays, DPI settings, outcome, and observations. Mark any omitted case explicitly and keep the release pending if it affects the gate.

@@ -65,12 +65,12 @@
                                            Margin="0,3,0,14"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                     <RadioButton x:Name="CatChoice" GroupName="Species" Content="_Cat" Checked="PreviewSpecies"/>
-                                    <RadioButton x:Name="DogChoice" GroupName="Species" Content="_Dog" Checked="PreviewSpecies"/>
+                                    <RadioButton x:Name="DogChoice" AutomationProperties.AutomationId="DogChoice" GroupName="Species" Content="_Dog" Checked="PreviewSpecies"/>
                                 </StackPanel>
                                 <Label Target="{Binding ElementName=CompanionName}" Content="_Name" Padding="0,0,0,4"
                                        Foreground="{StaticResource Quiet}"/>
-                                <TextBox x:Name="CompanionName" MaxLength="24"/>
-                                <Button Content="{Binding CompanionAction}" Click="ApplyCompanion"
+                                <TextBox x:Name="CompanionName" AutomationProperties.AutomationId="CompanionName" MaxLength="24"/>
+                                <Button Content="{Binding CompanionAction}" AutomationProperties.AutomationId="ApplyCompanion" Click="ApplyCompanion"
                                         Style="{StaticResource Primary}" Margin="0,12,0,0" HorizontalAlignment="Left"/>
                             </StackPanel>
                         </StackPanel>
@@ -92,8 +92,8 @@
                         <ComboBoxItem Content="Top left" Tag="TopLeft"/>
                     </ComboBox>
                     <WrapPanel Margin="0,12,0,0">
-                        <Button Content="Apply _preset" Click="ApplyPreset" Margin="0,0,8,8"/>
-                        <Button Content="_Draw habitat" Click="EditHabitat" Margin="0,0,0,8"/>
+                        <Button Content="Apply _preset" AutomationProperties.AutomationId="ApplyPreset" Click="ApplyPreset" Margin="0,0,8,8"/>
+                        <Button Content="_Draw habitat" AutomationProperties.AutomationId="EditHabitat" Click="EditHabitat" Margin="0,0,0,8"/>
                     </WrapPanel>
                     <TextBlock Text="{Binding HabitatLabel}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
                     <Border Height="1" Background="{StaticResource Stroke}" Margin="0,4,0,14"/>
@@ -107,8 +107,8 @@
                     </ComboBox>
                     <StackPanel Margin="0,8,0,0">
                         <CheckBox x:Name="TopChoice" Content="_Always on top" Click="SettingsChanged"/>
-                        <CheckBox x:Name="MotionChoice" Content="_Reduce motion" Click="SettingsChanged"/>
-                        <CheckBox x:Name="ThroughChoice" Content="Full _click-through" Click="SettingsChanged"/>
+                        <CheckBox x:Name="MotionChoice" AutomationProperties.AutomationId="MotionChoice" Content="_Reduce motion" Click="SettingsChanged"/>
+                        <CheckBox x:Name="ThroughChoice" AutomationProperties.AutomationId="ThroughChoice" Content="Full _click-through" Click="SettingsChanged"/>
                         <TextBlock Text="Use the PawPal tray menu to restore interaction." Style="{StaticResource Secondary}"
                                    Margin="0,1,0,0"/>
                     </StackPanel>

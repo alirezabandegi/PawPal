@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: Apache-2.0
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+using PawPal.Core;
+
+namespace PawPal.UITests;
+
+internal static class Desktop
+{
+    internal const int Layered = 0x00080000;
+    internal const int NoActivate = 0x08000000;
+    internal const int ToolWindow = 0x00000080;
+    internal const int Transparent = 0x00000020;
+    private const int ExtendedStyle = -20;
+
+    internal static nint FindVisibleWindow(int processId, string title)
+    {
+        nint match = 0;
+        var text = new StringBuilder(128);
+        EnumWindows((window, _) =>
+        {
+            GetWindowThreadProcessId(window, out uint owner);
+            if (owner == processId && IsWindowVisible(window))
+            {
+                GetWindowText(window, text, text.Capacity);
+                if (text.ToString() == title)
+                {
+                    match = window;
+                    return false;
+                }
+            }
+
+            return true;
+        }, 0);
+        return match;
+    }
+
+    internal static PixelRect Bounds(nint window)
+    {
+        if (!GetWindowRect(window, out var rect))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+
+        return new(rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top);
+    }
+
+    internal static bool HasStyles(nint window, int styles) =>
+        (GetWindowLong(window, ExtendedStyle) & styles) == styles;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private delegate bool EnumWindowsCallback(nint window, nint parameter);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumWindows(EnumWindowsCallback callback, nint parameter);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint window, out uint processId);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(nint window);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowTextW", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(nint window, StringBuilder title, int capacity);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(nint window, int index);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(nint window, out Rect rect);
+}

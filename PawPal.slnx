@@ -8,5 +8,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PawPal.Foundation.Tests/PawPal.Foundation.Tests.csproj" />
+    <Project Path="tests/PawPal.UITests/PawPal.UITests.csproj" />
   </Folder>
 </Solution>
