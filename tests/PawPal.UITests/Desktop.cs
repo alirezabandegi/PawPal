@@ -17,20 +17,42 @@ internal static class Desktop
     internal const int Transparent = 0x00000020;
     private const int ExtendedStyle = -20;
 
-    internal static bool TryForeground(nint handle)
+    internal static Bitmap CaptureWindow(nint handle, PixelRect bounds)
     {
         if (handle == 0)
-            return false;
-        if (GetForegroundWindow() != handle)
-            SetForegroundWindow(handle);
-        return GetForegroundWindow() == handle;
+            throw new InvalidOperationException("The dashboard window is unavailable.");
+        var bitmap = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format24bppRgb);
+        try
+        {
+            using var graphics = Graphics.FromImage(bitmap);
+            if (GetForegroundWindow() == handle)
+            {
+                graphics.CopyFromScreen(bounds.X, bounds.Y, 0, 0, new Size(bounds.Width, bounds.Height));
+            }
+            else
+            {
+                nint context = graphics.GetHdc();
+                try
+                {
+                    if (!PrintWindow(handle, context, 2))
+                        throw new Win32Exception(Marshal.GetLastPInvokeError(), "The dashboard could not be captured.");
+                }
+                finally
+                {
+                    graphics.ReleaseHdc(context);
+                }
+            }
+            return bitmap;
+        }
+        catch
+        {
+            bitmap.Dispose();
+            throw;
+        }
     }
 
-    internal static byte[] CopyPng(PixelRect bounds)
+    internal static byte[] PngBytes(Bitmap bitmap)
     {
-        using var bitmap = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppArgb);
-        using (var graphics = Graphics.FromImage(bitmap))
-            graphics.CopyFromScreen(bounds.X, bounds.Y, 0, 0, new Size(bounds.Width, bounds.Height));
         using var output = new MemoryStream();
         bitmap.Save(output, ImageFormat.Png);
         return output.ToArray();
@@ -96,9 +118,9 @@ internal static class Desktop
     [DllImport("user32.dll")]
     private static extern nint GetForegroundWindow();
 
-    [DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetForegroundWindow(nint handle);
+    private static extern bool PrintWindow(nint window, nint context, int flags);
 
     [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

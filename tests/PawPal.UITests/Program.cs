@@ -221,20 +221,27 @@ static void CaptureEvidence(Process process, AutomationElement dashboard, bool w
         new PropertyCondition(AutomationElement.NameProperty, "Preview of the selected companion"))
         ?? throw new InvalidOperationException("The dashboard preview is missing.");
     nint handle = Desktop.FindVisibleWindow(process.Id, "PawPal");
-    if (!Desktop.TryForeground(handle))
-        throw new InvalidOperationException("The dashboard is not the foreground window for evidence capture.");
-
+    var windowBounds = Desktop.Bounds(handle);
     var rectangle = preview.Current.BoundingRectangle;
     var previewBounds = new PixelRect((int)rectangle.Left, (int)rectangle.Top, (int)rectangle.Width, (int)rectangle.Height);
-    Assert(Desktop.Bounds(handle).Contains(previewBounds) && previewBounds.Width > 0 && previewBounds.Height > 0,
+    Assert(windowBounds.Contains(previewBounds) && previewBounds.Width > 0 && previewBounds.Height > 0,
         "The preview is outside the visible dashboard.");
 
-    byte[] initial = Desktop.CopyPng(previewBounds);
+    var sample = new System.Drawing.Rectangle(previewBounds.X - windowBounds.X, previewBounds.Y - windowBounds.Y,
+        previewBounds.Width, previewBounds.Height);
+    byte[] SamplePreview()
+    {
+        using var image = Desktop.CaptureWindow(handle, windowBounds);
+        using var cropped = image.Clone(sample, image.PixelFormat);
+        return Desktop.PngBytes(cropped);
+    }
+
+    byte[] initial = SamplePreview();
     var watch = Stopwatch.StartNew();
     bool changed = false;
     while (watch.Elapsed < TimeSpan.FromSeconds(4))
     {
-        if (!initial.AsSpan().SequenceEqual(Desktop.CopyPng(previewBounds)))
+        if (!initial.AsSpan().SequenceEqual(SamplePreview()))
         {
             changed = true;
             break;
@@ -246,8 +253,9 @@ static void CaptureEvidence(Process process, AutomationElement dashboard, bool w
         : "The dashboard preview changed with Reduce pet motion enabled.");
     string windows = windowAnimations ? "on" : "off";
     string motion = expectMotion ? "animated" : "still";
+    using var dashboardImage = Desktop.CaptureWindow(handle, windowBounds);
     File.WriteAllBytes(Path.Combine("windows-evidence", $"windows-{windows}-pawpal-{motion}.png"),
-        Desktop.CopyPng(Desktop.Bounds(handle)));
+        Desktop.PngBytes(dashboardImage));
     Console.WriteLine($"PASS  Dashboard preview {motion} with Windows Animation effects {windows}");
 }
 
