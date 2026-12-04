@@ -14,6 +14,16 @@ dotnet run --project tests/PawPal.UITests -c Release -- "C:\QA\PawPal\PawPal.exe
 
 The test adopts a dog through UI Automation, applies a preset, opens and confirms the habitat editor, samples the pet window's physical dimensions and position, checks native layered, non-activating and click-through styles, and checks restart persistence. The process restart deliberately tests the saved state after termination. The manual gate covers normal tray exit, actual pointer pass-through, editor drawing and resizing, offline use on a machine without the SDK, and visual inspection.
 
+## Native two-display verification
+
+After extending the Windows desktop with two different scale settings, run the packaged Windows UI harness with `--mixed-dpi`.
+
+```powershell
+dotnet run --project tests/PawPal.UITests -c Release -- "C:\QA\PawPal\PawPal.exe" --mixed-dpi
+```
+
+The check uses disposable local save data. It verifies both pets and all three sprite sizes, opens and saves the habitat editor on each display, checks effective DPI and physical window bounds, and checks reduced motion, click-through, and the saved display after restart.
+
 ## Interactive Windows 11 gate
 
 Record the build number, commit, ZIP checksum, Windows version, hardware, displays, DPI settings, outcome, and observations. Mark any omitted case explicitly and keep the release pending if it affects the gate.

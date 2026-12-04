@@ -7,6 +7,9 @@ using System.Windows.Automation;
 using PawPal.Core;
 using PawPal.UITests;
 
+if (args.Length == 2 && args[1] is "--display-matrix" or "--mixed-dpi")
+    return DisplayMatrix.Run(args[0], args[1] == "--mixed-dpi");
+
 const string petName = "Foundation Test Dog";
 const string overlayTitle = "PawPal companion";
 
@@ -130,7 +133,8 @@ try
         "saved habitat and click-through style to be active after restart");
     Console.WriteLine("PASS  Name, habitat, and overlay preferences persist after process restart");
     var version = FileVersionInfo.GetVersionInfo(executable).ProductVersion ?? "";
-    bool testedPlayroom = version.StartsWith("1.0.0-rc.4", StringComparison.Ordinal);
+    bool testedPlayroom = version.StartsWith("1.0.0-rc.4", StringComparison.Ordinal)
+        || version.Split('+')[0] == "1.0.0";
     if (version.StartsWith("1.0.0-rc.2", StringComparison.Ordinal) || testedPlayroom)
     {
         ((SelectionItemPattern)Control(dashboard, "CatChoice").GetCurrentPattern(SelectionItemPattern.Pattern)).Select();

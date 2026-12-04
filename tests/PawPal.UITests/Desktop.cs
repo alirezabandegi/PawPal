@@ -17,7 +17,7 @@ internal static class Desktop
     internal const int Transparent = 0x00000020;
     private const int ExtendedStyle = -20;
 
-    internal static Bitmap CaptureWindow(nint handle, PixelRect bounds)
+    internal static Bitmap CaptureWindow(nint handle, PixelRect bounds, bool windowOnly = false)
     {
         if (handle == 0)
             throw new InvalidOperationException("The dashboard window is unavailable.");
@@ -25,7 +25,7 @@ internal static class Desktop
         try
         {
             using var graphics = Graphics.FromImage(bitmap);
-            if (GetForegroundWindow() == handle)
+            if (!windowOnly && GetForegroundWindow() == handle)
             {
                 graphics.CopyFromScreen(bounds.X, bounds.Y, 0, 0, new Size(bounds.Width, bounds.Height));
             }

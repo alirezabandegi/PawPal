@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 param(
     [Parameter(Mandatory)][string]$Version,
-    [string]$Baseline = 'v0.9.0'
+    [string]$Baseline = 'v0.9.0',
+    [switch]$CaptureMedia
 )
 
 $ErrorActionPreference = 'Stop'

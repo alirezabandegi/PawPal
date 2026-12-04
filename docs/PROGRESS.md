@@ -39,3 +39,11 @@ The desktop source was reconstructed from the RC.3 portable assemblies and the R
 All 47 foundation tests passed on Windows. On native Windows 11 x64, the dashboard and Playroom opened, a pet and its room layout saved to an alternate folder and survived restart, and click-through and PawPal's reduced-motion preference operated at the current Windows animation setting. This session detected one display and denied changing Windows Animation effects. The native mixed-DPI test remains pending.
 
 The RC.4 prerelease workflow passed the Windows desktop smoke test, installer upgrade, offline launch, and uninstall data preservation before publishing. [Release validation](https://github.com/alirezabandegi/PawPal/actions/runs/47411876042)
+
+## Stable candidate on two displays
+
+The self-contained Windows x64 v1.0.0 candidate passed all 47 foundation tests and the pinned dependency audit. The portable ZIP tested locally had SHA-256 `bc063e2d71cb496dcbd799169fc4bdffb61b60b92af600ab3c898a4e66432c07`.
+
+The native Windows 11 x64 desktop reported a 3840 × 1080 primary display and a 1920 × 1080 secondary display to its left. Both reported 96 DPI. Both pets passed the editor, sprite sizes, movement bounds, reduced motion, click-through, and destination restore checks across those displays. Release media will be captured in the disposable GitHub runner.
+
+Repeat the native display matrix with two different scale settings before publishing the stable release.

@@ -1,4 +1,4 @@
-name: PawPal milestone prerelease
+name: PawPal milestone release
 
 on:
   push:
@@ -34,12 +34,12 @@ jobs:
         shell: pwsh
         run: |
           $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
-          if ($version -cnotmatch '^(0\.[2-9]\.0|1\.0\.0-rc\.[1-4])$') { throw "Expected a PawPal milestone or the release candidate" }
+          if ($version -cnotmatch '^(0\.[2-9]\.0|1\.0\.0(-rc\.[1-4])?)$') { throw "Expected a PawPal milestone" }
           $tag = "v$version"
           Copy-Item "releases/$tag.md" "artifacts-notes.md" -ErrorAction Stop
           Add-Content -Path $env:GITHUB_OUTPUT -Value "tag=$tag"
       - name: Install pinned installer compiler
-        if: steps.version.outputs.tag == 'v0.8.0' || steps.version.outputs.tag == 'v0.9.0' || steps.version.outputs.tag == 'v1.0.0-rc.4'
+        if: steps.version.outputs.tag == 'v0.8.0' || steps.version.outputs.tag == 'v0.9.0' || (steps.version.outputs.tag == 'v1.0.0-rc.4' || steps.version.outputs.tag == 'v1.0.0')
         shell: pwsh
         run: ./scripts/install-inno.ps1
       - name: Build and verify Windows x64 packages
@@ -47,23 +47,31 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         shell: pwsh
         run: |
-          if ($env:TAG -in @('v0.8.0', 'v0.9.0', 'v1.0.0-rc.4')) {
+          if ($env:TAG -in @('v0.8.0', 'v0.9.0', 'v1.0.0-rc.4', 'v1.0.0')) {
             python scripts/package_portable.py --inno ISCC.exe
           } else {
             python scripts/package_portable.py
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Release candidate regression and desktop smoke
-        if: steps.version.outputs.tag == 'v1.0.0-rc.4'
+      - name: Release regression and desktop smoke
+        if: steps.version.outputs.tag == 'v1.0.0-rc.4' || steps.version.outputs.tag == 'v1.0.0'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         shell: pwsh
         run: |
           dotnet restore --locked-mode -p:NuGetAudit=true -p:NuGetAuditMode=all
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet test tests/PawPal.Foundation.Tests -c Release --no-restore
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ./scripts/windows-release-smoke.ps1 -Version '1.0.0-rc.4'
+          ./scripts/windows-release-smoke.ps1 -Version $env:TAG.Substring(1) -CaptureMedia:($env:TAG -eq 'v1.0.0')
+          if ($env:TAG -eq 'v1.0.0') {
+            Copy-Item windows-evidence/windows-on-pawpal-animated.png artifacts/PawPal-v1.0.0-dashboard.png -ErrorAction Stop
+            $imageHash = (Get-FileHash -Algorithm SHA256 artifacts/PawPal-v1.0.0-dashboard.png).Hash.ToLowerInvariant()
+            [IO.File]::AppendAllText((Join-Path (Get-Location) 'artifacts/PawPal-v1.0.0-checksums.sha256'),
+              "$imageHash  PawPal-v1.0.0-dashboard.png" + [char]10, [Text.Encoding]::ASCII)
+          }
       - name: Build offline browser demo
-        if: steps.version.outputs.tag == 'v0.9.0' || steps.version.outputs.tag == 'v1.0.0-rc.4'
+        if: steps.version.outputs.tag == 'v0.9.0' || (steps.version.outputs.tag == 'v1.0.0-rc.4' || steps.version.outputs.tag == 'v1.0.0')
         env:
           TAG: ${{ steps.version.outputs.tag }}
         shell: pwsh
@@ -79,6 +87,7 @@ jobs:
           if-no-files-found: error
           path: |
             artifacts/*.html
+            artifacts/*.png
             artifacts/*.exe
             artifacts/*.zip
             artifacts/*.sha256
@@ -93,7 +102,7 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: pawpal-release-assets
-      - name: Publish verified prerelease
+      - name: Publish verified release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -104,11 +113,16 @@ jobs:
           sums="PawPal-$TAG-checksums.sha256"
           (cd artifacts && sha256sum --check "$sums")
           files=("artifacts/$zip" "artifacts/$sums")
-          if [[ "$TAG" == v0.8.0 || "$TAG" == v0.9.0 || "$TAG" == v1.0.0-rc.4 ]]; then
+          if [[ "$TAG" == v0.8.0 || "$TAG" == v0.9.0 || "$TAG" == v1.0.0-rc.4 || "$TAG" == v1.0.0 ]]; then
             files+=("artifacts/PawPal-$TAG-win-x64-setup.exe")
           fi
-          if [[ "$TAG" == v0.9.0 || "$TAG" == v1.0.0-rc.4 ]]; then
+          if [[ "$TAG" == v0.9.0 || "$TAG" == v1.0.0-rc.4 || "$TAG" == v1.0.0 ]]; then
             files+=("artifacts/PawPal-demo.html")
+          fi
+          release_flags=(--prerelease --latest=false)
+          if [[ "$TAG" == v1.0.0 ]]; then
+            release_flags=(--latest=true)
+            files+=("artifacts/PawPal-$TAG-dashboard.png")
           fi
           if gh release view "$TAG" --json isDraft --jq .isDraft > draft-status; then
             if ! grep -qx true draft-status; then
@@ -118,6 +132,9 @@ jobs:
             gh release upload "$TAG" "${files[@]}" --clobber
           else
             gh release create "$TAG" "${files[@]}" --target "$GITHUB_SHA" \
-              --title "PawPal $TAG" --notes-file artifacts-notes.md --draft --prerelease --latest=false
+              --title "PawPal $TAG" --notes-file artifacts-notes.md --draft "${release_flags[@]}"
           fi
           gh release edit "$TAG" --draft=false
+          if [[ "$TAG" == v1.0.0 ]]; then
+            gh release edit "$TAG" --latest=true
+          fi
