@@ -26,7 +26,7 @@ jobs:
       - name: Validate published x64 portable on Windows 11 emulation
         shell: pwsh
         env:
-          TAG: v1.0.0-rc.1
+          TAG: v1.0.0-rc.2
         run: |
           $ErrorActionPreference = 'Stop'
           Get-CimInstance Win32_OperatingSystem | Format-List Caption,Version,OSArchitecture
