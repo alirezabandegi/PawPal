@@ -15,8 +15,8 @@
     <FontFamily x:Key="BodyFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
     <Style TargetType="Window">
-        <Setter Property="Background" Value="{StaticResource Background}"/>
-        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="Background" Value="{DynamicResource Background}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="UseLayoutRounding" Value="True"/>
@@ -25,7 +25,7 @@
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle Stroke="{StaticResource Accent}" StrokeThickness="2" StrokeDashArray="1 1"
+                    <Rectangle Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeDashArray="1 1"
                                RadiusX="8" RadiusY="8" Margin="-3" SnapsToDevicePixels="True"/>
                 </ControlTemplate>
             </Setter.Value>
@@ -38,13 +38,13 @@
         <Setter Property="Margin" Value="0,0,0,8"/>
     </Style>
     <Style x:Key="Secondary" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource Quiet}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Quiet}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource Surface}"/>
-        <Setter Property="Foreground" Value="{StaticResource Text}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
+        <Setter Property="Background" Value="{DynamicResource Surface}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Padding" Value="14,8"/>
         <Setter Property="MinHeight" Value="38"/>
@@ -61,7 +61,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Shell" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            <Setter TargetName="Shell" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Shell" Property="Opacity" Value=".77"/>
@@ -75,27 +75,27 @@
         </Setter>
     </Style>
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{StaticResource Accent}"/>
-        <Setter Property="Foreground" Value="{StaticResource AccentText}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+        <Setter Property="Background" Value="{DynamicResource Accent}"/>
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
     </Style>
     <Style TargetType="TextBox">
-        <Setter Property="Background" Value="{StaticResource Surface}"/>
-        <Setter Property="Foreground" Value="{StaticResource Text}"/>
-        <Setter Property="CaretBrush" Value="{StaticResource Text}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
+        <Setter Property="Background" Value="{DynamicResource Surface}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource Text}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/>
         <Setter Property="Padding" Value="10,8"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusCue}"/>
         <Setter Property="MinHeight" Value="38"/>
     </Style>
     <Style TargetType="CheckBox">
-        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
         <Setter Property="Margin" Value="0,5,0,5"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusCue}"/>
     </Style>
     <Style TargetType="RadioButton">
-        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusCue}"/>
         <Setter Property="Margin" Value="0,0,20,0"/>
     </Style>

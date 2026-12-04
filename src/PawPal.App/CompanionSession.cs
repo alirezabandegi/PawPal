@@ -54,6 +54,7 @@ internal sealed class CompanionSession : IDisposable
         Settings = loaded.Preferences;
         if (Settings.Name.Length != 0 && Settings.Care.UpdatedAt == default)
             Settings = Settings with { Care = Settings.Care with { UpdatedAt = DateTimeOffset.UtcNow } };
+        DashboardTheme.Apply(application.Resources, Settings.Theme);
         using var iconStream = typeof(CompanionSession).Assembly.GetManifestResourceStream("pawpal.ico")!;
         Icon = new Drawing.Icon(iconStream);
         Dashboard = new(this, model);
@@ -133,6 +134,8 @@ internal sealed class CompanionSession : IDisposable
         {
             if (replacement != Settings)
                 store.Save(replacement);
+            if (replacement.Theme != Settings.Theme)
+                DashboardTheme.Apply(application.Resources, replacement.Theme);
             Settings = replacement;
             if (resetCompanion)
             {
@@ -173,6 +176,8 @@ internal sealed class CompanionSession : IDisposable
             else if (action == CareAction.Play && !ReferenceEquals(state.Journal, previous.Journal)
                      && !Settings.ReducedMotion && !focus.IsRunning)
                 companion.Play();
+            else if (!focus.IsRunning && action is CareAction.Feed or CareAction.Talk)
+                companion.React(action == CareAction.Feed ? Activity.Eat : Activity.Greet);
             model.ShowCare(state, reply);
         }
     }

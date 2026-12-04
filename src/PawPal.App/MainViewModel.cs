@@ -15,6 +15,9 @@ internal sealed class MainViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     public string FocusLabel { get; private set; } = "";
     public string FocusAction { get; private set; } = "Start 25-minute _focus";
+    public string CompanionHint => HasCompanion
+        ? "Customize your companion and save your changes."
+        : "Choose a cat or dog, give them a name, and welcome them home.";
     public bool HasCompanion => preferences.Name.Length != 0;
     public string MoodLabel { get; private set; } = "";
     public string CareMeters { get; private set; } = "";

@@ -118,6 +118,19 @@ def companion(species, pose, frame):
         draw.line([(sx, sy), (sx + 3, sy), (sx, sy + 3), (sx + 3, sy + 3)], "#b49adf")
         if frame > 1:
             draw.line([(sx - 6, sy - 5), (sx - 2, sy - 5), (sx - 6, sy - 1), (sx - 2, sy - 1)], "#e3a1b6")
+    if pose == "eat":
+        bite = frame % 2
+        draw.ellipse((35, 38, 46, 44), fill="#a88cce", outline=INK)
+        draw.rectangle((38, 38, 44, 39), fill=CREAM)
+        draw.rectangle((36, 34 + bite, 37, 35 + bite), fill="#dc8d60")
+        if frame > 0:
+            draw.point((42 + frame, 34 - frame), fill=CREAM)
+    if pose == "greet":
+        x, y = 31 + frame, 6 - frame
+        shape([(x, y + 2), (x + 1, y), (x + 2, y + 1), (x + 3, y),
+               (x + 5, y + 2), (x + 2, y + 5)], ROSE)
+        if frame:
+            draw.point((x - 3, y + 3), fill=LIGHT)
     return image
 
 
@@ -141,7 +154,7 @@ if __name__ == "__main__":
     for species in ("cat", "dog"):
         directory = ROOT / "assets/pets" / species
         directory.mkdir(parents=True, exist_ok=True)
-        for pose, count in (("idle", 5), ("walk", 6), ("sleep", 4)):
+        for pose, count in (("idle", 5), ("walk", 6), ("sleep", 4), ("eat", 3), ("greet", 3)):
             for frame in range(count):
                 companion(species, pose, frame).save(directory / f"{pose}-{frame}.png")
     branding()

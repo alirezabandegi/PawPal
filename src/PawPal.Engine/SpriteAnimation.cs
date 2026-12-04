@@ -6,6 +6,8 @@ public sealed class SpriteAnimation
     private static readonly int[] Idle = [780, 400, 140, 540, 700];
     private static readonly int[] Walk = [105, 105, 105, 105, 105, 105];
     private static readonly int[] Sleep = [900, 650, 400, 650];
+    private static readonly int[] Eat = [220, 220, 220];
+    private static readonly int[] Greet = [230, 230, 250];
     private Activity current;
     private int frame;
     private double elapsedOnFrame;
@@ -26,6 +28,8 @@ public sealed class SpriteAnimation
             Activity.Idle => Idle,
             Activity.Walk => Walk,
             Activity.Sleep => Sleep,
+            Activity.Eat => Eat,
+            Activity.Greet => Greet,
             _ => throw new ArgumentOutOfRangeException(nameof(activity))
         };
         elapsedOnFrame += Math.Clamp(elapsed.TotalMilliseconds, 0, 250);

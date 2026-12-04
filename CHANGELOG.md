@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.0 · Visual Excellence
+
+- Original feeding and greeting sprites, three dashboard themes, clearer onboarding and improved keyboard labels.
+
 ## v0.6.0 · Creative Playground
 
 - Pet Studio, validated declarative packs, Finnish care summaries and a local browser preview.

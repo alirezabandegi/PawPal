@@ -5,11 +5,11 @@ const pet = document.querySelector('#pet');
 const species = document.querySelector('#species');
 const motion = document.querySelector('#motion');
 const reply = document.querySelector('#reply');
-const frameCounts = { idle: 5, walk: 6, sleep: 4 };
+const frameCounts = { idle: 5, walk: 6, sleep: 4, eat: 3, greet: 3 };
 const activities = {
-  feed: ['idle', 'That was delicious!'],
+  feed: ['eat', 'That was delicious!'],
   play: ['walk', 'That was fun!'],
-  talk: ['idle', 'This little corner feels like home.'],
+  talk: ['greet', 'This little corner feels like home.'],
   nap: ['sleep', 'A little rest sounds lovely.']
 };
 

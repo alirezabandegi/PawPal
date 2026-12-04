@@ -3,7 +3,7 @@ using PawPal.Core;
 
 namespace PawPal.Engine;
 
-public enum Activity { Idle, Walk, Sleep }
+public enum Activity { Idle, Walk, Sleep, Eat, Greet }
 
 public sealed class Companion(Random random)
 {
@@ -23,7 +23,7 @@ public sealed class Companion(Random random)
         var item = HabitatInventory.PlaceItem(region, furniture);
         int travel = Math.Max(0, (item?.X ?? region.Right) - region.X - size);
         offset = Math.Clamp(offset, 0, travel);
-        if (!reducedMotion)
+        if (!reducedMotion || Activity is Activity.Eat or Activity.Greet)
         {
             remaining -= seconds;
             if (remaining <= 0)
@@ -54,6 +54,14 @@ public sealed class Companion(Random random)
         remaining = 2.5;
         offset = 0;
         direction = 1;
+    }
+
+    public void React(Activity reaction)
+    {
+        if (reaction is not (Activity.Eat or Activity.Greet))
+            throw new ArgumentOutOfRangeException(nameof(reaction));
+        Activity = reaction;
+        remaining = 1.8;
     }
 
     public void Play()

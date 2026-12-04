@@ -54,6 +54,7 @@ internal partial class MainWindow : Window
         }
         FurnitureChoice.SelectedIndex = (int)(studioFurniture ?? settings.Furniture);
         SizeChoice.SelectedIndex = settings.SpriteScale - 1;
+        ThemeChoice.SelectedIndex = (int)settings.Theme;
         MotionChoice.IsChecked = settings.ReducedMotion;
         TopChoice.IsChecked = settings.AlwaysOnTop;
         ThroughChoice.IsChecked = settings.ClickThrough;
@@ -184,6 +185,7 @@ internal partial class MainWindow : Window
         session.Apply(session.Settings with
         {
             SpriteScale = SizeChoice.SelectedIndex + 1,
+            Theme = (Theme)ThemeChoice.SelectedIndex,
             Furniture = ReferenceEquals(sender, FurnitureChoice) ? (HabitatItem)FurnitureChoice.SelectedIndex : session.Settings.Furniture,
             ReducedMotion = MotionChoice.IsChecked == true,
             AlwaysOnTop = TopChoice.IsChecked == true,

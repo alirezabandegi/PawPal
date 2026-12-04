@@ -7,10 +7,10 @@
         <BooleanToVisibilityConverter x:Key="ShowWhenTrue"/>
     </Window.Resources>
     <DockPanel>
-        <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,0,1"
-                Background="{StaticResource Panel}" Padding="26,16">
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Stroke}" BorderThickness="0,0,0,1"
+                Background="{DynamicResource Panel}" Padding="26,16">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Text="{Binding VisibilityLabel}" Foreground="{StaticResource Mint}"
+                <TextBlock DockPanel.Dock="Right" Text="{Binding VisibilityLabel}" Foreground="{DynamicResource Mint}"
                            HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 <StackPanel>
                     <TextBlock Text="PawPal" FontFamily="{StaticResource DisplayFont}"
@@ -19,7 +19,7 @@
                 </StackPanel>
             </DockPanel>
         </Border>
-        <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" BorderBrush="{StaticResource Stroke}"
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Stroke}"
                 BorderThickness="0,1,0,0" Padding="26,12">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="{Binding VisibilityAction}" Click="ToggleCompanion"
@@ -36,7 +36,7 @@
                     <ColumnDefinition Width="1*"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Stroke}"
+                    <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Stroke}"
                             BorderThickness="1" CornerRadius="16" ClipToBounds="True">
                         <StackPanel>
                             <Grid Height="170" ClipToBounds="True">
@@ -49,11 +49,11 @@
                                 <Ellipse Width="212" Height="126" Fill="#1FDFC4FF"
                                          HorizontalAlignment="Center" VerticalAlignment="Bottom"
                                          Margin="0,0,0,-68" IsHitTestVisible="False"/>
-                                <Ellipse Width="6" Height="6" Fill="{StaticResource Accent}"
+                                <Ellipse Width="6" Height="6" Fill="{DynamicResource Accent}"
                                          HorizontalAlignment="Left" VerticalAlignment="Top" Margin="36,38,0,0"/>
-                                <Ellipse Width="4" Height="4" Fill="{StaticResource Rose}"
+                                <Ellipse Width="4" Height="4" Fill="{DynamicResource Rose}"
                                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,60,54,0"/>
-                                <Ellipse Width="4" Height="4" Fill="{StaticResource Mint}"
+                                <Ellipse Width="4" Height="4" Fill="{DynamicResource Mint}"
                                          HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="76,0,0,43"/>
                                 <Image Source="{Binding Preview}" Width="144" Height="144" Stretch="Fill"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -64,31 +64,31 @@
                                 <TextBlock Text="{Binding CompanionHeading}" FontSize="24"
                                            FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold"
                                            TextWrapping="Wrap"/>
-                                <TextBlock Text="Choose a companion and give them a name." Style="{StaticResource Secondary}"
+                                <TextBlock Text="{Binding CompanionHint}" Style="{StaticResource Secondary}"
                                            Margin="0,3,0,14"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                     <RadioButton x:Name="CatChoice" GroupName="Species" Content="_Cat" Checked="PreviewSpecies"/>
                                     <RadioButton x:Name="DogChoice" AutomationProperties.AutomationId="DogChoice" GroupName="Species" Content="_Dog" Checked="PreviewSpecies"/>
                                 </StackPanel>
                                 <Label Target="{Binding ElementName=CompanionName}" Content="_Name" Padding="0,0,0,4"
-                                       Foreground="{StaticResource Quiet}"/>
+                                       Foreground="{DynamicResource Quiet}"/>
                                 <TextBox x:Name="CompanionName" AutomationProperties.AutomationId="CompanionName" MaxLength="24"/>
                                 <Label Target="{Binding ElementName=CoatChoice}" Content="_Coat" Padding="0,10,0,4"
-                                       Foreground="{StaticResource Quiet}"/>
+                                       Foreground="{DynamicResource Quiet}"/>
                                 <ComboBox x:Name="CoatChoice" SelectedIndex="0" SelectionChanged="PreviewSpecies">
                                     <ComboBoxItem Content="Original"/>
                                     <ComboBoxItem Content="Silver"/>
                                     <ComboBoxItem Content="Cocoa"/>
                                 </ComboBox>
                                 <Label Target="{Binding ElementName=TemperamentChoice}" Content="_Personality" Padding="0,10,0,4"
-                                       Foreground="{StaticResource Quiet}"/>
+                                       Foreground="{DynamicResource Quiet}"/>
                                 <ComboBox x:Name="TemperamentChoice" SelectedIndex="0">
                                     <ComboBoxItem Content="Curious"/>
                                     <ComboBoxItem Content="Gentle"/>
                                     <ComboBoxItem Content="Playful"/>
                                 </ComboBox>
                                 <Label Target="{Binding ElementName=FavoriteChoice}" Content="Favorite _activity" Padding="0,10,0,4"
-                                       Foreground="{StaticResource Quiet}"/>
+                                       Foreground="{DynamicResource Quiet}"/>
                                 <ComboBox x:Name="FavoriteChoice" SelectedIndex="1">
                                     <ComboBoxItem Content="Food"/>
                                     <ComboBoxItem Content="Play"/>
@@ -100,7 +100,7 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
-                    <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"
+                    <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1"
                             CornerRadius="16" Margin="0,12,0,0" Padding="18"
                             Visibility="{Binding HasCompanion, Converter={StaticResource ShowWhenTrue}}">
                         <StackPanel>
@@ -109,10 +109,10 @@
                             <TextBlock Text="{Binding Dialogue}" Margin="0,8,0,8" TextWrapping="Wrap"
                                        AutomationProperties.LiveSetting="Polite"/>
                             <WrapPanel>
-                                <Button Content="_Feed" Tag="Feed" Click="CareSelected" Margin="0,0,6,6"/>
-                                <Button Content="_Play" Tag="Play" Click="CareSelected" Margin="0,0,6,6"/>
-                                <Button Content="_Talk" Tag="Talk" Click="CareSelected" Margin="0,0,6,6"/>
-                                <Button Content="_Nap" Tag="Nap" Click="CareSelected" Margin="0,0,0,6"/>
+                                <Button Content="_Feed" Tag="Feed" AutomationProperties.AutomationId="CareFeed" Click="CareSelected" Margin="0,0,6,6"/>
+                                <Button Content="_Play" Tag="Play" AutomationProperties.AutomationId="CarePlay" Click="CareSelected" Margin="0,0,6,6"/>
+                                <Button Content="_Talk" Tag="Talk" AutomationProperties.AutomationId="CareTalk" Click="CareSelected" Margin="0,0,6,6"/>
+                                <Button Content="_Nap" Tag="Nap" AutomationProperties.AutomationId="CareNap" Click="CareSelected" Margin="0,0,0,6"/>
                             </WrapPanel>
                             <TextBlock Text="{Binding BondLabel}" Margin="0,8,0,2" Style="{StaticResource Section}"/>
                             <TextBlock Text="{Binding Journal}" Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
@@ -123,11 +123,11 @@
                     <TextBlock Text="Desktop habitat" Style="{StaticResource Section}"/>
                     <TextBlock Text="Choose the screen and give your pet a place to wander." Style="{StaticResource Secondary}"/>
                     <Label Target="{Binding ElementName=MonitorChoice}" Content="_Display" Padding="0,12,0,4"
-                           Foreground="{StaticResource Quiet}"/>
+                           Foreground="{DynamicResource Quiet}"/>
                     <ComboBox x:Name="MonitorChoice" ItemsSource="{Binding Monitors}" DisplayMemberPath="Label"
                               SelectionChanged="MonitorChanged" AutomationProperties.Name="Habitat display"/>
                     <Label Target="{Binding ElementName=CornerChoice}" Content="_Corner preset" Padding="0,10,0,4"
-                           Foreground="{StaticResource Quiet}"/>
+                           Foreground="{DynamicResource Quiet}"/>
                     <ComboBox x:Name="CornerChoice" SelectedIndex="0">
                         <ComboBoxItem Content="Bottom right" Tag="BottomRight"/>
                         <ComboBoxItem Content="Bottom left" Tag="BottomLeft"/>
@@ -139,18 +139,18 @@
                         <Button Content="_Draw habitat" AutomationProperties.AutomationId="EditHabitat" Click="EditHabitat" Margin="0,0,0,8"/>
                     </WrapPanel>
                     <Label Target="{Binding ElementName=FurnitureChoice}" Content="Habitat _furniture" Padding="0,0,0,4"
-                           Foreground="{StaticResource Quiet}"/>
+                           Foreground="{DynamicResource Quiet}"/>
                     <ComboBox x:Name="FurnitureChoice" SelectedIndex="0" SelectionChanged="SettingsChanged" Margin="0,0,0,10">
                         <ComboBoxItem Content="Empty habitat"/>
                         <ComboBoxItem Content="Cushion"/>
                         <ComboBoxItem Content="Toy basket"/>
                     </ComboBox>
                     <TextBlock Text="{Binding HabitatLabel}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
-                    <Border Height="1" Background="{StaticResource Stroke}" Margin="0,4,0,14"/>
-                    <Expander Header="Pet Studio" Foreground="{StaticResource Quiet}" Margin="0,0,0,12">
+                    <Border Height="1" Background="{DynamicResource Stroke}" Margin="0,4,0,14"/>
+                    <Expander Header="Pet Studio" Foreground="{DynamicResource Quiet}" Margin="0,0,0,12">
                         <StackPanel Margin="0,6,0,4">
                             <Label Target="{Binding ElementName=StudioGreeting}" Content="Custom _greeting" Padding="0,0,0,4"
-                                   Foreground="{StaticResource Quiet}"/>
+                                   Foreground="{DynamicResource Quiet}"/>
                             <TextBox x:Name="StudioGreeting" MaxLength="100"/>
                             <WrapPanel Margin="0,8,0,0">
                                 <Button Content="_Import pack" Click="ImportPack" Margin="0,0,8,6"/>
@@ -164,11 +164,18 @@
                         <TextBlock Text="{Binding FocusLabel}" Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
                     </WrapPanel>
                     <Label Target="{Binding ElementName=SizeChoice}" Content="Pet si_ze" Padding="0,0,0,4"
-                           Foreground="{StaticResource Quiet}"/>
+                           Foreground="{DynamicResource Quiet}"/>
                     <ComboBox x:Name="SizeChoice" SelectionChanged="SettingsChanged">
                         <ComboBoxItem Content="Small · 48 px"/>
                         <ComboBoxItem Content="Medium · 96 px"/>
                         <ComboBoxItem Content="Large · 144 px"/>
+                    </ComboBox>
+                    <Label Target="{Binding ElementName=ThemeChoice}" Content="Dashboard _theme" Padding="0,8,0,4"
+                           Foreground="{DynamicResource Quiet}"/>
+                    <ComboBox x:Name="ThemeChoice" SelectionChanged="SettingsChanged">
+                        <ComboBoxItem Content="Cozy dark"/>
+                        <ComboBoxItem Content="Dawn light"/>
+                        <ComboBoxItem Content="High contrast"/>
                     </ComboBox>
                     <StackPanel Margin="0,8,0,0">
                         <CheckBox x:Name="TopChoice" Content="_Always on top" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
