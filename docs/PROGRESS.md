@@ -30,10 +30,12 @@ The [Windows 11 Enterprise ARM64 run](https://github.com/alirezabandegi/PawPal/a
 
 The live demo adds furnishing placement, recoloring, autonomous pet interactions, and the Playroom. The published page and standalone HTML matched the tested offline build by SHA-256. [Live demo](https://alirezabandegi.github.io/PawPal/) · [Pages deployment](https://github.com/alirezabandegi/PawPal/actions/runs/47409539566)
 
-The RC.3 portable ZIP matched its SHA-256 checksum and its dashboard launched in a native Windows 11 x64 desktop session with one display. The restricted session denied writes to PawPal's LocalAppData directory and changes to Windows Animation effects, preventing the save and motion matrix from completing. Opening Playroom in the same session exited with an unhandled registry-access exception while reading the Windows startup preference. That path needs to handle registry access denial before stable. Native mixed-DPI testing remains pending. The published Windows release remains RC.2.
+The RC.3 portable ZIP matched its SHA-256 checksum and its dashboard launched in a native Windows 11 x64 desktop session with one display. The restricted session denied writes to PawPal's LocalAppData directory and changes to Windows Animation effects, preventing the save and motion matrix from completing. Opening Playroom in the same session exited with an unhandled registry-access exception while reading the Windows startup preference. That path needs to handle registry access denial before stable. Native mixed-DPI testing remains pending. At the time of that test, RC.2 was the latest published Windows release.
 
 ## RC.4 Windows fixes
 
 The desktop source was reconstructed from the RC.3 portable assemblies and the RC.2 checkout. RC.4 opens Playroom when registry access is denied and disables the Windows startup controls in that case. The `--data-dir` option allows an explicit writable save folder for a restricted Windows session.
 
 All 47 foundation tests passed on Windows. On native Windows 11 x64, the dashboard and Playroom opened, a pet and its room layout saved to an alternate folder and survived restart, and click-through and PawPal's reduced-motion preference operated at the current Windows animation setting. This session detected one display and denied changing Windows Animation effects. The native mixed-DPI test remains pending.
+
+The RC.4 prerelease workflow passed the Windows desktop smoke test, installer upgrade, offline launch, and uninstall data preservation before publishing. [Release validation](https://github.com/alirezabandegi/PawPal/actions/runs/47411876042)

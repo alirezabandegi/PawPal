@@ -9,7 +9,7 @@
 
 PawPal is a desktop companion designed for Windows 11. Adopt a cat or dog, define its desktop habitat, and build a bond by feeding, playing, chatting, and resting together.
 
-**Latest published Windows build** [PawPal v1.0.0-rc.2](https://github.com/alirezabandegi/PawPal/releases/tag/v1.0.0-rc.2) · [Windows validation](docs/PROGRESS.md)
+**Latest published Windows build** [PawPal v1.0.0-rc.4](https://github.com/alirezabandegi/PawPal/releases/tag/v1.0.0-rc.4) · [Windows validation](docs/PROGRESS.md)
 
 ![The PawPal release candidate dashboard with a golden dog and saved habitat on Windows 11](docs/media/v1.0.0-rc.2/dashboard.png)
 
@@ -40,7 +40,7 @@ After choosing a pet and naming them, use a corner preset or draw a custom space
 
 ## Download PawPal for Windows 11
 
-Run the per-user setup EXE or extract the complete portable ZIP and open `PawPal.exe`. Both packages include the runtime for offline use. The latest published Windows build is a prerelease. [Installation and SHA-256 verification](docs/installation.md)
+Run the per-user setup EXE or extract the complete portable ZIP and open `PawPal.exe`. Both packages include the runtime for offline use. RC.4 brings Playroom and interactive furnishings to the desktop and supports an alternate save folder for restricted Windows sessions. [Installation and SHA-256 verification](docs/installation.md)
 
 ## Try the interactive habitat in your browser
 
@@ -65,6 +65,7 @@ In **Playroom**, try the mini-games, customize toys, and export a PNG portrait o
 | v0.9.0 | Public Beta |
 | v1.0.0-rc.1 | Release Candidate |
 | v1.0.0-rc.2 | Companion Life |
+| v1.0.0-rc.4 | Playroom and interactive habitats |
 | v1.0.0 | Public release pending desktop validation |
 
 See the [roadmap](ROADMAP.md) for what each milestone covers.
