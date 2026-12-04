@@ -106,9 +106,9 @@
                         <ComboBoxItem Content="Large · 144 px"/>
                     </ComboBox>
                     <StackPanel Margin="0,8,0,0">
-                        <CheckBox x:Name="TopChoice" Content="_Always on top" Click="SettingsChanged"/>
-                        <CheckBox x:Name="MotionChoice" AutomationProperties.AutomationId="MotionChoice" Content="_Reduce motion" Click="SettingsChanged"/>
-                        <CheckBox x:Name="ThroughChoice" AutomationProperties.AutomationId="ThroughChoice" Content="Full _click-through" Click="SettingsChanged"/>
+                        <CheckBox x:Name="TopChoice" Content="_Always on top" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+                        <CheckBox x:Name="MotionChoice" AutomationProperties.AutomationId="MotionChoice" Content="_Reduce motion" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+                        <CheckBox x:Name="ThroughChoice" AutomationProperties.AutomationId="ThroughChoice" Content="Full _click-through" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
                         <TextBlock Text="Use the PawPal tray menu to restore interaction." Style="{StaticResource Secondary}"
                                    Margin="0,1,0,0"/>
                     </StackPanel>
