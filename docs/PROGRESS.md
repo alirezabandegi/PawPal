@@ -25,3 +25,9 @@ The v1.0.0-rc.2 source includes the twenty pre-stable additions. The WPF solutio
 
 
 The [Windows 11 Enterprise ARM64 run](https://github.com/alirezabandegi/PawPal/actions/runs/47363196395) passed the desktop checks on the published x64 ZIP under emulation, including preview and overlay motion at both Windows settings, profile switching and shared habitat bounds. The [RC.2 screenshot](media/v1.0.0-rc.2/dashboard.png) was captured in that run. A single five-second emulated sample following the shared-companion smoke reported 44.03% of one core and 195.9 MiB peak working set. Sustained native performance remains unverified.
+
+## Interactive habitat demo and native RC.3 validation
+
+The live demo adds furnishing placement, recoloring, autonomous pet interactions, and the Playroom. The published page and standalone HTML matched the tested offline build by SHA-256. [Live demo](https://alirezabandegi.github.io/PawPal/) · [Pages deployment](https://github.com/alirezabandegi/PawPal/actions/runs/47409539566)
+
+The RC.3 portable ZIP matched its SHA-256 checksum and its dashboard launched in a native Windows 11 x64 desktop session with one display. The restricted session denied writes to PawPal's LocalAppData directory and changes to Windows Animation effects, preventing the save and motion matrix from completing. Opening Playroom in the same session exited with an unhandled registry-access exception while reading the Windows startup preference. That path needs to handle registry access denial before stable. Native mixed-DPI testing remains pending. The published Windows release remains RC.2.

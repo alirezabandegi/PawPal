@@ -9,7 +9,7 @@
 
 PawPal is a desktop companion designed for Windows 11. Adopt a cat or dog, define its desktop habitat, and build a bond by feeding, playing, chatting, and resting together.
 
-**Current prerelease** [PawPal v1.0.0-rc.2](https://github.com/alirezabandegi/PawPal/releases/tag/v1.0.0-rc.2) · [Browser demo](https://alirezabandegi.github.io/PawPal/) · [Windows validation](docs/PROGRESS.md)
+**Latest published Windows build** [PawPal v1.0.0-rc.2](https://github.com/alirezabandegi/PawPal/releases/tag/v1.0.0-rc.2) · [Windows validation](docs/PROGRESS.md)
 
 ![The PawPal release candidate dashboard with a golden dog and saved habitat on Windows 11](docs/media/v1.0.0-rc.2/dashboard.png)
 
@@ -38,9 +38,17 @@ After choosing a pet and naming them, use a corner preset or draw a custom space
 - **Set the pace.** Reduce pet motion in PawPal keeps the preview and desktop pet still. Normal animation works with Windows Animation effects either on or off.
 - **Come back anytime.** PawPal remembers the pet, habitat, and preferences locally.
 
-## Download and first launch
+## Download PawPal for Windows 11
 
-Use the per-user setup EXE or extract the complete portable ZIP and open `PawPal.exe`. Both packages include the runtime for offline use. The live browser demo includes adoption, care, a simulated desktop with two displays, and Pet Studio. Its browser settings and companion data stay local. Use **Download offline demo** on the site to save a self-contained HTML copy. [Installation and SHA-256 verification](docs/installation.md)
+Run the per-user setup EXE or extract the complete portable ZIP and open `PawPal.exe`. Both packages include the runtime for offline use. The latest published Windows build is a prerelease. [Installation and SHA-256 verification](docs/installation.md)
+
+## Try the interactive habitat in your browser
+
+Adopt a cat or dog, then open **Routines → Interactive habitat** to place, move, recolor, and remove up to eight pieces of furniture. Your pet can nap on a bed, hide in a box, investigate toys, and seek out its food or water bowl.
+
+In **Playroom**, try the mini-games, customize toys, and export a PNG portrait or GIF sticker. The demo simulates Windows integrations inside the page. Companion data and layouts stay in your browser.
+
+[Open the live demo](https://alirezabandegi.github.io/PawPal/) · [Download the standalone HTML for offline play](https://alirezabandegi.github.io/PawPal/PawPal-demo.html)
 
 ## Milestones
 
@@ -57,7 +65,7 @@ Use the per-user setup EXE or extract the complete portable ZIP and open `PawPal
 | v0.9.0 | Public Beta |
 | v1.0.0-rc.1 | Release Candidate |
 | v1.0.0-rc.2 | Companion Life |
-| v1.0.0 | Public Release |
+| v1.0.0 | Public release pending desktop validation |
 
 See the [roadmap](ROADMAP.md) for what each milestone covers.
 
