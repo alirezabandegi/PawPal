@@ -13,6 +13,8 @@ internal sealed class MainViewModel : INotifyPropertyChanged
 {
     private Preferences preferences = new();
     public event PropertyChangedEventHandler? PropertyChanged;
+    public string FocusLabel { get; private set; } = "";
+    public string FocusAction { get; private set; } = "Start 25-minute _focus";
     public bool HasCompanion => preferences.Name.Length != 0;
     public string MoodLabel { get; private set; } = "";
     public string CareMeters { get; private set; } = "";
@@ -34,6 +36,20 @@ internal sealed class MainViewModel : INotifyPropertyChanged
     {
         preferences = updated;
         PropertyChanged?.Invoke(this, new(null));
+    }
+
+    public void ShowFocus(FocusTimer timer)
+    {
+        string label = timer.IsRunning
+            ? $"Quiet company · {System.TimeSpan.FromSeconds(System.Math.Ceiling(timer.Remaining.TotalSeconds)):mm\\:ss}"
+            : "";
+        string action = timer.IsRunning ? "End _focus" : "Start 25-minute _focus";
+        if (label == FocusLabel && action == FocusAction)
+            return;
+        FocusLabel = label;
+        FocusAction = action;
+        PropertyChanged?.Invoke(this, new(nameof(FocusLabel)));
+        PropertyChanged?.Invoke(this, new(nameof(FocusAction)));
     }
 
     public void ShowCare(CareState state, string? reply = null)

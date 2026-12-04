@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.0 · Everyday Companion
+
+- Quiet company focus timer with dashboard and tray controls.
+- Play movement and optional tray-first startup.
+
 ## v0.4.0 · Heart & Soul
 
 - Bond progression, care journal, favorite activities and adoption anniversaries.

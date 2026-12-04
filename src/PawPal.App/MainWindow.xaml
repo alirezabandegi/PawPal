@@ -148,6 +148,10 @@
                     <TextBlock Text="{Binding HabitatLabel}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
                     <Border Height="1" Background="{StaticResource Stroke}" Margin="0,4,0,14"/>
                     <TextBlock Text="Desktop settings" Style="{StaticResource Section}"/>
+                    <WrapPanel Margin="0,6,0,8">
+                        <Button Content="{Binding FocusAction}" Click="ToggleFocus" Margin="0,0,8,4"/>
+                        <TextBlock Text="{Binding FocusLabel}" Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                    </WrapPanel>
                     <Label Target="{Binding ElementName=SizeChoice}" Content="Pet si_ze" Padding="0,0,0,4"
                            Foreground="{StaticResource Quiet}"/>
                     <ComboBox x:Name="SizeChoice" SelectionChanged="SettingsChanged">

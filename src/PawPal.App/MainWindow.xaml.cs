@@ -146,5 +146,7 @@ internal partial class MainWindow : Window
     private void EditHabitat(object sender, RoutedEventArgs e) =>
         session.EditHabitat(MonitorChoice.SelectedItem as DesktopMonitor);
 
+    private void ToggleFocus(object sender, RoutedEventArgs e) => session.ToggleFocus();
+
     private void ToggleCompanion(object sender, RoutedEventArgs e) => session.ToggleVisibility();
 }

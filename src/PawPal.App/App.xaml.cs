@@ -23,7 +23,8 @@ public partial class App : Application
 
         session = new CompanionSession(this);
         MainWindow = session.Dashboard;
-        session.Open();
+        if (!System.Array.Exists(e.Args, value => value == "--tray"))
+            session.Open();
     }
 
     protected override void OnExit(ExitEventArgs e)

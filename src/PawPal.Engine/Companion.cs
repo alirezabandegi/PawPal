@@ -56,6 +56,13 @@ public sealed class Companion(Random random)
         direction = 1;
     }
 
+    public void Play()
+    {
+        Activity = Activity.Walk;
+        direction = offset > 0 ? -1 : 1;
+        remaining = 3;
+    }
+
     public void Rest()
     {
         Activity = Activity.Sleep;

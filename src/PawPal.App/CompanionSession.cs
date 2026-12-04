@@ -39,6 +39,7 @@ internal sealed class CompanionSession : IDisposable
     private bool failedOverlay;
     private long careTimestamp = Stopwatch.GetTimestamp();
     private Mood? lastMood;
+    private readonly FocusTimer focus = new(TimeProvider.System);
 
     public MainWindow Dashboard { get; }
     public Drawing.Icon Icon { get; }
@@ -71,6 +72,7 @@ internal sealed class CompanionSession : IDisposable
         menu.Items.Add("Play", null, (_, _) => CareFor(CareAction.Play));
         menu.Items.Add("Talk", null, (_, _) => CareFor(CareAction.Talk));
         menu.Items.Add("Take a nap", null, (_, _) => CareFor(CareAction.Nap));
+        menu.Items.Add("Start or end focus", null, (_, _) => ToggleFocus());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit PawPal", null, (_, _) => Exit());
         tray = new Forms.NotifyIcon
@@ -159,14 +161,46 @@ internal sealed class CompanionSession : IDisposable
             return;
         }
 
-        var (state, reply) = Care.Interact(Settings.Care, action, DateTimeOffset.UtcNow);
+        var previous = Settings.Care;
+        var (state, reply) = Care.Interact(previous, action, DateTimeOffset.UtcNow);
         Apply(Settings with { Care = state }, $"{Settings.Name}: {reply}");
         if (Settings.Care == state)
         {
             if (action == CareAction.Nap)
                 companion.Rest();
+            else if (action == CareAction.Play && !ReferenceEquals(state.Journal, previous.Journal)
+                     && !Settings.ReducedMotion && !focus.IsRunning)
+                companion.Play();
             model.ShowCare(state, reply);
         }
+    }
+
+    public void ToggleFocus()
+    {
+        if (focus.IsRunning)
+        {
+            focus.Stop();
+            model.ShowStatus("Focus session ended.");
+        }
+        else
+        {
+            focus.Start();
+            companion.Rest();
+            model.ShowStatus("25 minutes of quiet company.");
+        }
+        model.ShowFocus(focus);
+    }
+
+    private void RefreshFocus()
+    {
+        if (!focus.IsRunning)
+            return;
+        if (focus.Remaining == TimeSpan.Zero)
+        {
+            focus.Stop();
+            model.ShowStatus("Focus session complete.");
+        }
+        model.ShowFocus(focus);
     }
 
     private void RefreshCare()
@@ -268,6 +302,7 @@ internal sealed class CompanionSession : IDisposable
         TimeSpan elapsed = Stopwatch.GetElapsedTime(timestamp);
         timestamp = Stopwatch.GetTimestamp();
         Dashboard.PreviewTick(elapsed);
+        RefreshFocus();
         if (Stopwatch.GetElapsedTime(careTimestamp) >= TimeSpan.FromSeconds(15))
         {
             careTimestamp = Stopwatch.GetTimestamp();
@@ -283,7 +318,7 @@ internal sealed class CompanionSession : IDisposable
             return;
         }
 
-        bool reduce = Settings.ReducedMotion;
+        bool reduce = Settings.ReducedMotion || focus.IsRunning;
         var region = ResolveRegion(monitor);
         var position = companion.Step(region, Settings.SpriteScale, elapsed, reduce, Settings.Furniture);
         int frame = animation.Advance(companion.Activity, elapsed, reduce);
