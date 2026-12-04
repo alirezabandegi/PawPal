@@ -129,7 +129,9 @@ try
     WaitFor(() => Desktop.HasStyles(overlay, Desktop.Transparent) && habitat.Contains(Desktop.Bounds(overlay)),
         "saved habitat and click-through style to be active after restart");
     Console.WriteLine("PASS  Name, habitat, and overlay preferences persist after process restart");
-    if (System.Diagnostics.FileVersionInfo.GetVersionInfo(executable).ProductVersion?.StartsWith("1.0.0-rc.2", StringComparison.Ordinal) == true)
+    var version = FileVersionInfo.GetVersionInfo(executable).ProductVersion ?? "";
+    bool testedPlayroom = version.StartsWith("1.0.0-rc.4", StringComparison.Ordinal);
+    if (version.StartsWith("1.0.0-rc.2", StringComparison.Ordinal) || testedPlayroom)
     {
         ((SelectionItemPattern)Control(dashboard, "CatChoice").GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
         ((ValuePattern)Control(dashboard, "CompanionName").GetCurrentPattern(ValuePattern.Pattern)).SetValue("Test Cat");
@@ -149,6 +151,23 @@ try
         WaitFor(() => ReadPreferences() is { Name: petName, OtherPet.Name: "Test Cat" }, "profile switch to save");
         ((WindowPattern)settings.GetCurrentPattern(WindowPattern.Pattern)).Close();
         Console.WriteLine("PASS  Windows settings dialog, two companions, shared bounds, and profile switching");
+    }
+    if (testedPlayroom)
+    {
+        Invoke(dashboard, "Playroom");
+        var playroom = Window(app, "PawPal Playroom");
+        var layouts = playroom.FindFirst(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.NameProperty, "Toys and layouts"))
+            ?? throw new InvalidOperationException("The Playroom did not show the layouts tab.");
+        ((SelectionItemPattern)layouts.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+        Invoke(playroom, "ArrangeInteractiveHabitat");
+        var editorWindow = Window(app, "Interactive habitat");
+        Invoke(editorWindow, "AddFurniture");
+        Invoke(editorWindow, "SaveFurniture");
+        WaitFor(() => ReadPreferences() is { Room: [{ Item: HabitatItem.Cushion, Depth: 75 }] },
+            "interactive furniture to save");
+        ((WindowPattern)playroom.GetCurrentPattern(WindowPattern.Pattern)).Close();
+        Console.WriteLine("PASS  Windows Playroom, interactive habitat editor, and local layout persistence");
     }
     if (hostedEvidence)
         MeasureProcess(app);

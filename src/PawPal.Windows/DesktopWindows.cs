@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -113,4 +114,72 @@ public static partial class DesktopWindows
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
 
+
+    public static (string Process, bool Fullscreen) Foreground()
+    {
+        nint foregroundWindow = GetForegroundWindow();
+        if (foregroundWindow == 0)
+        {
+            return (Process: "", Fullscreen: false);
+        }
+        GetWindowThreadProcessId(foregroundWindow, out var process);
+        if (process == Environment.ProcessId || process == 0)
+        {
+            return (Process: "", Fullscreen: false);
+        }
+        string processName;
+        try
+        {
+            using Process process2 = Process.GetProcessById((int)process);
+            processName = process2.ProcessName;
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException or Win32Exception)
+        {
+            return (Process: "", Fullscreen: false);
+        }
+        if (processName.Equals("explorer", StringComparison.OrdinalIgnoreCase) || !GetWindowRect(foregroundWindow, out var rect))
+        {
+            return (Process: processName, Fullscreen: false);
+        }
+        MonitorInfo info = new MonitorInfo
+        {
+            Size = Marshal.SizeOf<MonitorInfo>(),
+            Device = ""
+        };
+        if (!GetMonitorInfo(MonitorFromWindow(foregroundWindow, 2u), ref info))
+        {
+            return (Process: processName, Fullscreen: false);
+        }
+        Rect monitor = info.Monitor;
+        bool item = Math.Abs(rect.Left - monitor.Left) <= 8 && Math.Abs(rect.Top - monitor.Top) <= 8 && Math.Abs(rect.Right - monitor.Right) <= 8 && Math.Abs(rect.Bottom - monitor.Bottom) <= 8;
+        return (Process: processName, Fullscreen: item);
+    }
+
+    public static bool RegisterShortcut(nint window, int id, uint key)
+    {
+        return RegisterHotKey(window, id, 16387u, key);
+    }
+
+    public static void UnregisterShortcut(nint window, int id)
+    {
+        UnregisterHotKey(window, id);
+    }
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint window, out uint process);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(nint window, out Rect rect);
+
+    [DllImport("user32.dll")]
+    private static extern nint MonitorFromWindow(nint window, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(nint window, int id, uint modifiers, uint key);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(nint window, int id);
 }

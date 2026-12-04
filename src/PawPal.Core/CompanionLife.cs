@@ -11,16 +11,16 @@ public sealed record Reminder(int Minute, string Activity)
 {
     public bool IsValid() => Minute is >= 0 and < 1440 && Activity is "Feed" or "Play" or "Check in";
 }
-public sealed record RoomItem(HabitatItem Item, int Position)
+public sealed record RoomItem(HabitatItem Item, int Position, RoomColor Color = RoomColor.Original, int Depth = 100)
 {
-    public bool IsValid() => Item != HabitatItem.None && Enum.IsDefined(Item) && Position is >= 0 and <= 100;
+    public bool IsValid() => Item != HabitatItem.None && Enum.IsDefined(Item) && Position is >= 0 and <= 100 && Depth is >= 0 and <= 100 && Enum.IsDefined(Color);
 }
 public sealed record SavedHabitat(string Name, string Monitor, PixelRect Region, RoomItem[] Items)
 {
     public bool IsValid() => TextRules.IsValid(Name, 24) && Name.Length > 0
         && TextRules.IsValid(Monitor, 128) && Preferences.ValidRegion(Region)
-        && Items is { Length: <= 3 } && Items.All(item => item is not null && item.IsValid())
-        && Items.Select(item => item.Position).Distinct().Count() == Items.Length;
+        && Items is { Length: <= 8 } && Items.All(item => item is not null && item.IsValid())
+        && Items.Select(item => (item.Position, item.Depth)).Distinct().Count() == Items.Length;
 
     public bool Equals(SavedHabitat? other) => ReferenceEquals(this, other) || other is not null
         && Name == other.Name && Monitor == other.Monitor && Region == other.Region && SaveValues.Equal(Items, other.Items);
@@ -33,18 +33,20 @@ public sealed record CompanionLife
     public int FocusSessions { get; init; }
     public int ToyPlays { get; init; }
     public Accessory Accessory { get; init; }
+    public PlayroomProgress Playroom { get; init; } = new();
     public Memory[] Memories { get; init; } = [];
 
     public bool IsValid() => FocusSessions is >= 0 and <= 9999 && ToyPlays is >= 0 and <= 9999
         && Enum.IsDefined(Accessory) && IsUnlocked(Accessory)
+        && Playroom is not null && Playroom.IsValid()
         && Memories is { Length: <= 12 } && Memories.All(memory => memory is not null
             && TextRules.IsValid(memory.Title, 48) && TextRules.IsValid(memory.Note, 120));
 
     public bool Equals(CompanionLife? other) => ReferenceEquals(this, other) || other is not null
         && FocusSessions == other.FocusSessions && ToyPlays == other.ToyPlays && Accessory == other.Accessory
-        && SaveValues.Equal(Memories, other.Memories);
+        && Playroom == other.Playroom && SaveValues.Equal(Memories, other.Memories);
 
-    public override int GetHashCode() => HashCode.Combine(FocusSessions, ToyPlays, Accessory, SaveValues.Hash(Memories));
+    public override int GetHashCode() => HashCode.Combine(FocusSessions, ToyPlays, Accessory, Playroom, SaveValues.Hash(Memories));
 
     public bool IsUnlocked(Accessory accessory) => accessory switch
     {

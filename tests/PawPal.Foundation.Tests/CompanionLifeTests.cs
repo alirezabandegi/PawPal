@@ -71,6 +71,27 @@ public sealed class CompanionLifeTests
         Assert.False(new Preferences { OtherPet = new(Species.Cat, "Luna", Coat.Original, "", new(), new()) }.IsValid());
     }
 
+    [Fact]
+    public void BlueprintRoundTripPreservesDepthAndColor()
+    {
+        using var root = new TemporaryFolder();
+        var room = new RoomBlueprint("Desk", 400, 180,
+            [new(HabitatItem.DogBed, 25, RoomColor.Lavender, 32), new(HabitatItem.WaterBowl, 25)]);
+        var file = System.IO.Path.Combine(root.Path, "room.json");
+        RoomBlueprints.Save(file, room);
+        var reloaded = RoomBlueprints.Load(file);
+        Assert.Equal(room.Items, reloaded.Items);
+        Assert.Equal(new PixelRect(186, 148, 56, 28),
+            CompanionRoutines.PlaceRoomItem(new PixelRect(100, 100, 400, 180), reloaded.Items[0]));
+    }
+
+    [Fact]
+    public void LegacyRoomItemKeepsOriginalColorAndFloorDepth()
+    {
+        var item = System.Text.Json.JsonSerializer.Deserialize<RoomItem>("""{"Item":"Cushion","Position":25}""");
+        Assert.Equal(new RoomItem(HabitatItem.Cushion, 25, RoomColor.Original, 100), item);
+    }
+
     private sealed class TemporaryFolder : IDisposable
     {
         public string Path { get; } = Directory.CreateTempSubdirectory("pawpal-life-").FullName;

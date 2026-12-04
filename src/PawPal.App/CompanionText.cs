@@ -12,6 +12,7 @@ internal static class CompanionText
     public static string MoodLabel(Mood mood) => Finnish ? mood switch
     {
         Mood.Happy => "Iloinen",
+        Mood.Thirsty => "Janoinen",
         Mood.Hungry => "Nälkäinen",
         Mood.Bored => "Tylsistynyt",
         Mood.Sleepy => "Uninen",

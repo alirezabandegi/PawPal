@@ -14,6 +14,12 @@ internal static class Sprites
 
     public static BitmapSource Get(Species species, Activity activity = Activity.Idle, int frame = 0, Coat coat = Coat.Original)
     {
+        activity = activity switch
+        {
+            Activity.Groom => species == Species.Cat ? Activity.Eat : Activity.Greet,
+            Activity.Dream => Activity.Sleep,
+            _ => activity
+        };
         var key = (species, activity, frame, coat);
         if (!Cache.TryGetValue(key, out var image))
         {

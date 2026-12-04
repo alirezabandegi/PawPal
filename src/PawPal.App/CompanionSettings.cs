@@ -133,23 +133,30 @@ internal sealed class CompanionSettings : Window
             RoomItem? item = preferences.Room.ElementAtOrDefault(index);
             var choice = Select(rooms, $"Object {index + 1}", Enum.GetValues<HabitatItem>(), item?.Item ?? HabitatItem.None);
             var position = Field(rooms, "Position (%)", (item?.Position ?? index * 50).ToString(CultureInfo.InvariantCulture), 3);
-            return (choice, position);
+            var color = Select(rooms, "Color", Enum.GetValues<RoomColor>(), item?.Color ?? RoomColor.Original);
+            return (choice, position, color, depth: item?.Depth ?? 100);
         }).ToArray();
         Button(rooms, "Save room layout", () =>
         {
             var items = new System.Collections.Generic.List<RoomItem>();
-            foreach (var (choice, position) in slots)
+            foreach (var (choice, position, color, depth) in slots)
             {
                 if (choice.SelectedItem is not HabitatItem item || item == HabitatItem.None)
                     continue;
-                if (!int.TryParse(position.Text, out int value) || value is < 0 or > 100 || items.Any(other => other.Position == value))
+                if (!int.TryParse(position.Text, out int value) || value is < 0 or > 100 || items.Any(other => other.Position == value && other.Depth == depth))
                 {
                     status.Text = "Give each object a different position between 0 and 100.";
                     return;
                 }
-                items.Add(new(item, value));
+                items.Add(new(item, value, (RoomColor)color.SelectedItem, depth));
             }
-            Apply(s => s with { Room = items.ToArray() });
+            var combined = items.Concat(session.Settings.Room.Skip(slots.Length)).ToArray();
+            if (combined.Select(item => (item.Position, item.Depth)).Distinct().Count() != combined.Length)
+            {
+                status.Text = "Two objects share a position. Move one in the interactive habitat editor.";
+                return;
+            }
+            Apply(s => s with { Room = combined });
         });
 
         Hint(files, "A backup includes your pets, their progress, habitats, and settings. It is saved as a file on this device.");

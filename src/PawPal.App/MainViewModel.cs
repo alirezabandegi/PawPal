@@ -58,7 +58,7 @@ internal sealed class MainViewModel : INotifyPropertyChanged
     public void ShowCare(CareState state, string? reply = null)
     {
         MoodLabel = CompanionText.MoodLabel(Care.GetMood(state));
-        CareMeters = CompanionText.Meters(state);
+        CareMeters = $"{CompanionText.Meters(state)} · Water {state.Hydration:0}%";
         PropertyChanged?.Invoke(this, new(nameof(MoodLabel)));
         PropertyChanged?.Invoke(this, new(nameof(CareMeters)));
         string updatedBond = $"Bond · {state.Bond}";

@@ -15,6 +15,7 @@ public sealed record CareState
 {
     public DateTimeOffset UpdatedAt { get; init; }
     public double Fullness { get; init; } = 85;
+    public double Hydration { get; init; } = 90;
     public double Fun { get; init; } = 75;
     public double Energy { get; init; } = 85;
     public Temperament Temperament { get; init; }
@@ -24,12 +25,12 @@ public sealed record CareState
     public CareMoment Favorite { get; init; } = CareMoment.Played;
     public BondEntry[] Journal { get; init; } = [];
 
-    public bool IsValid() => IsMeter(Fullness) && IsMeter(Fun) && IsMeter(Energy)
+    public bool IsValid() => IsMeter(Fullness) && IsMeter(Hydration) && IsMeter(Fun) && IsMeter(Energy)
         && Enum.IsDefined(Temperament) && Enum.IsDefined(Favorite) && Bond is >= 0 and <= 9999
         && Journal is { Length: <= 12 } && Journal.All(entry => entry is not null && Enum.IsDefined(entry.Moment));
 
     public bool Equals(CareState? other) => other is not null
-        && UpdatedAt == other.UpdatedAt && Fullness.Equals(other.Fullness)
+        && UpdatedAt == other.UpdatedAt && Fullness.Equals(other.Fullness) && Hydration.Equals(other.Hydration)
         && Fun.Equals(other.Fun) && Energy.Equals(other.Energy) && Temperament == other.Temperament
         && AdoptedAt == other.AdoptedAt && Bond == other.Bond && Favorite == other.Favorite
         && (ReferenceEquals(Journal, other.Journal) ||
@@ -39,6 +40,7 @@ public sealed record CareState
     {
         var hash = new HashCode();
         hash.Add(HashCode.Combine(UpdatedAt, Fullness, Fun, Energy, Temperament, AdoptedAt, Bond, Favorite));
+        hash.Add(Hydration);
         if (Journal is not null)
         {
             foreach (var entry in Journal)

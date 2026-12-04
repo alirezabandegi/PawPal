@@ -230,6 +230,8 @@ internal partial class MainWindow : Window
 
     private void ToggleFocus(object sender, RoutedEventArgs e) => session.ToggleFocus();
 
+    private void OpenPlayroom(object sender, RoutedEventArgs e) => session.OpenPlayroom();
+
     private void OpenCompanionSettings(object sender, RoutedEventArgs e) => session.OpenLifeSettings();
 
     private void ToggleCompanion(object sender, RoutedEventArgs e) => session.ToggleVisibility();

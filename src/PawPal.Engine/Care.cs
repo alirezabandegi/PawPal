@@ -4,7 +4,7 @@ using PawPal.Core;
 namespace PawPal.Engine;
 
 public enum CareAction { Feed, Play, Talk, Nap }
-public enum Mood { Happy, Hungry, Bored, Sleepy }
+public enum Mood { Happy, Hungry, Bored, Sleepy, Thirsty }
 
 public static class Care
 {
@@ -17,6 +17,7 @@ public static class Care
         return state with
         {
             UpdatedAt = now,
+            Hydration = Math.Max(0, state.Hydration - minutes * 0.28),
             Fullness = Math.Max(0, state.Fullness - minutes * 0.22),
             Fun = Math.Max(0, state.Fun - minutes * (state.Temperament == Temperament.Playful ? 0.31 : 0.25)),
             Energy = Math.Max(0, state.Energy - minutes * (state.Temperament == Temperament.Gentle ? 0.16 : 0.20))
@@ -25,6 +26,8 @@ public static class Care
 
     public static Mood GetMood(CareState state)
     {
+        if (state.Hydration < 35 && state.Hydration < Math.Min(state.Fullness, Math.Min(state.Fun, state.Energy)))
+            return Mood.Thirsty;
         if (state.Fullness < 35 && state.Fullness <= Math.Min(state.Fun, state.Energy))
             return Mood.Hungry;
         if (state.Energy < 35 && state.Energy <= state.Fun)
@@ -34,6 +37,7 @@ public static class Care
 
     public static string Describe(CareState state) => GetMood(state) switch
     {
+        Mood.Thirsty => "I could use a drink.",
         Mood.Hungry => "I’m hungry. Is it time to eat?",
         Mood.Bored => "Want to play with me?",
         Mood.Sleepy => "Can we take a little nap?",

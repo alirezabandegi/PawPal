@@ -32,5 +32,5 @@ public static class CompanionRoutines
 
     public static PixelRect PlaceRoomItem(PixelRect region, RoomItem item) =>
         new(region.X + (region.Width - HabitatInventory.ItemWidth) * item.Position / 100,
-            region.Bottom - HabitatInventory.ItemHeight, HabitatInventory.ItemWidth, HabitatInventory.ItemHeight);
+            region.Y + (region.Height - HabitatInventory.ItemHeight) * item.Depth / 100, HabitatInventory.ItemWidth, HabitatInventory.ItemHeight);
 }

@@ -150,6 +150,7 @@
                     </ComboBox>
                     <TextBlock Text="{Binding HabitatLabel}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
                     <Border Height="1" Background="{DynamicResource Stroke}" Margin="0,4,0,14"/>
+                    <Button Content="_Playroom…" AutomationProperties.AutomationId="Playroom" Click="OpenPlayroom" HorizontalAlignment="Left"/>
                     <Button Content="Companions, routines and backups…" AutomationProperties.AutomationId="CompanionSettings" Click="OpenCompanionSettings" HorizontalAlignment="Left" Margin="0,6,0,10"/>
                     <Expander Header="Pet Studio" Foreground="{DynamicResource Quiet}" Margin="0,0,0,12">
                         <StackPanel Margin="0,6,0,4">

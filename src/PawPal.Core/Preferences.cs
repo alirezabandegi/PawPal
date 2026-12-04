@@ -43,6 +43,7 @@ public sealed record Preferences
     public RoomItem[] Room { get; init; } = [];
     public int Volume { get; init; }
     public bool Sounds { get; init; }
+    public DesktopAutomation Automation { get; init; } = new();
     public bool ReminderBubble { get; init; }
 
     public bool IsValid() =>
@@ -52,13 +53,13 @@ public sealed record Preferences
         && Monitor is not null && Monitor.Length <= 128 && SpriteScale is >= 1 and <= 3
         && (Region is not { } region || ValidRegion(region))
         && Life is not null && Life.IsValid() && QuietStart is >= 0 and < 1440 && QuietEnd is >= 0 and < 1440
-        && Volume is >= 0 and <= 100
+        && Volume is >= 0 and <= 100 && Automation is not null && Automation.IsValid()
         && Reminders is { Length: <= 8 } && Reminders.All(item => item is not null && item.IsValid())
         && Reminders.Distinct().Count() == Reminders.Length
         && Habitats is { Length: <= 8 } && Habitats.All(item => item is not null && item.IsValid())
         && Habitats.Select(item => item.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == Habitats.Length
-        && Room is { Length: <= 3 } && Room.All(item => item is not null && item.IsValid())
-        && Room.Select(item => item.Position).Distinct().Count() == Room.Length
+        && Room is { Length: <= 8 } && Room.All(item => item is not null && item.IsValid())
+        && Room.Select(item => (item.Position, item.Depth)).Distinct().Count() == Room.Length
         && (OtherPet is null || (OtherPet.IsValid() && OtherPet.Species != Species));
 
     private (int, Species, string, string, PixelRect?, int, bool, bool, bool, Theme, Coat, HabitatItem, string,
@@ -67,10 +68,10 @@ public sealed record Preferences
         SharedHabitat, GentleCare, QuietHours, QuietHide, QuietStart, QuietEnd, Volume, Sounds, ReminderBubble);
 
     public bool Equals(Preferences? other) => ReferenceEquals(this, other) || other is not null
-        && ValueFields.Equals(other.ValueFields) && SaveValues.Equal(Reminders, other.Reminders)
+        && Automation == other.Automation && ValueFields.Equals(other.ValueFields) && SaveValues.Equal(Reminders, other.Reminders)
         && SaveValues.Equal(Habitats, other.Habitats) && SaveValues.Equal(Room, other.Room);
 
-    public override int GetHashCode() => HashCode.Combine(ValueFields, SaveValues.Hash(Reminders),
+    public override int GetHashCode() => HashCode.Combine(ValueFields, Automation, SaveValues.Hash(Reminders),
         SaveValues.Hash(Habitats), SaveValues.Hash(Room));
 
     internal static bool ValidRegion(PixelRect region) =>
