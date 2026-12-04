@@ -13,3 +13,5 @@ PawPal's application code has no third-party NuGet package references. The self-
 Development-only tools and test packages are excluded from the application archive. Exact test transitives and their integrity hashes are recorded in `tests/PawPal.Foundation.Tests/packages.lock.json`.
 
 Artwork under `assets/pets` and `assets/branding` was produced for PawPal. The editable source lives in `scripts/draw-assets.py` and is distributed under Apache-2.0. PawPal uses the fonts already available on Windows and does not redistribute them.
+
+The optional installer is built with [Inno Setup 6.4.3](https://github.com/jrsoftware/issrc/tree/is-6_4_3). It uses the Inno Setup license and includes the upstream setup and uninstaller runtimes.

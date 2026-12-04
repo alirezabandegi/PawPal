@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8.0 · Performance & Stability
+
+- Per-user offline installer and checksums for both distribution formats.
+- Fewer repeated overlay and timer updates.
+
 ## v0.7.0 · Visual Excellence
 
 - Original feeding and greeting sprites, three dashboard themes, clearer onboarding and improved keyboard labels.

@@ -38,13 +38,27 @@ jobs:
           $tag = "v$version"
           Copy-Item "releases/$tag.md" "artifacts-notes.md" -ErrorAction Stop
           Add-Content -Path $env:GITHUB_OUTPUT -Value "tag=$tag"
-      - name: Build and verify Windows x64 package
-        run: python scripts/package_portable.py
+      - name: Install pinned installer compiler
+        if: steps.version.outputs.tag == 'v0.8.0' || steps.version.outputs.tag == 'v0.9.0'
+        shell: pwsh
+        run: ./scripts/install-inno.ps1
+      - name: Build and verify Windows x64 packages
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: pwsh
+        run: |
+          if ($env:TAG -in @('v0.8.0', 'v0.9.0')) {
+            python scripts/package_portable.py --inno ISCC.exe
+          } else {
+            python scripts/package_portable.py
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: pawpal-release-assets
           if-no-files-found: error
           path: |
+            artifacts/*.exe
             artifacts/*.zip
             artifacts/*.sha256
             artifacts-notes.md
@@ -68,14 +82,18 @@ jobs:
           zip="PawPal-$TAG-win-x64-portable.zip"
           sums="PawPal-$TAG-checksums.sha256"
           (cd artifacts && sha256sum --check "$sums")
+          files=("artifacts/$zip" "artifacts/$sums")
+          if [[ "$TAG" == v0.8.0 || "$TAG" == v0.9.0 ]]; then
+            files+=("artifacts/PawPal-$TAG-win-x64-setup.exe")
+          fi
           if gh release view "$TAG" --json isDraft --jq .isDraft > draft-status; then
             if ! grep -qx true draft-status; then
               echo "Release already published. Leaving its assets intact."
               exit 0
             fi
-            gh release upload "$TAG" "artifacts/$zip" "artifacts/$sums" --clobber
+            gh release upload "$TAG" "${files[@]}" --clobber
           else
-            gh release create "$TAG" "artifacts/$zip" "artifacts/$sums" --target "$GITHUB_SHA" \
+            gh release create "$TAG" "${files[@]}" --target "$GITHUB_SHA" \
               --title "PawPal $TAG" --notes-file artifacts-notes.md --draft --prerelease --latest=false
           fi
           gh release edit "$TAG" --draft=false

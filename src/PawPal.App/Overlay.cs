@@ -44,7 +44,9 @@ internal sealed class Overlay : Window
 
     public void Render(Preferences settings, PixelRect bounds, Activity activity, int frame, bool facingLeft)
     {
-        sprite.Source = Sprites.Get(settings.Species, activity, frame, settings.Coat);
+        var image = Sprites.Get(settings.Species, activity, frame, settings.Coat);
+        if (!ReferenceEquals(sprite.Source, image))
+            sprite.Source = image;
         if (sprite.RenderTransform is not ScaleTransform previous || (previous.ScaleX < 0) != facingLeft)
         {
             sprite.RenderTransformOrigin = new Point(.5, .5);

@@ -60,7 +60,7 @@ def verify(archive):
         return len(members)
 
 
-def package(output, dotnet, nuget):
+def package(output, dotnet, nuget, inno):
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="pawpal-package-") as directory:
         stage = Path(directory) / "publish"
@@ -79,8 +79,23 @@ def package(output, dotnet, nuget):
         with archive.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         shutil.copyfile(archive, output / name)
+        checksums = [f"{digest}  {name}"]
+        if inno:
+            subprocess.run([inno, "/Q", f"/O{directory}", f"/DPawPalSource={stage}",
+                            f"/DPawPalVersion={VERSION}", "installer/PawPal.iss"], cwd=ROOT, check=True)
+            installer = Path(directory) / f"PawPal-v{VERSION}-{RID}-setup.exe"
+            with installer.open("rb") as stream:
+                if stream.read(2) != b"MZ":
+                    raise RuntimeError("Installer is missing its Windows executable header")
+                stream.seek(0)
+                installer_hash = hashlib.file_digest(stream, "sha256").hexdigest()
+            shutil.copyfile(installer, output / installer.name)
+            with (output / installer.name).open("rb") as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != installer_hash:
+                    raise RuntimeError("Copied installer differs from the verified package")
+            checksums.append(f"{installer_hash}  {installer.name}")
         checksum = output / f"PawPal-v{VERSION}-checksums.sha256"
-        checksum.write_text(f"{digest}  {name}\n", encoding="ascii", newline="\n")
+        checksum.write_text("\n".join(checksums) + "\n", encoding="ascii", newline="\n")
         with (output / name).open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
                 raise RuntimeError("Copied archive differs from the verified package")
@@ -92,5 +107,6 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=ROOT / "artifacts")
     parser.add_argument("--dotnet", default="dotnet")
     parser.add_argument("--nuget-packages", type=Path, default=ROOT / "artifacts/.nuget")
+    parser.add_argument("--inno", help="Path to ISCC.exe to also build a per-user installer")
     arguments = parser.parse_args()
-    package(arguments.out.resolve(), arguments.dotnet, arguments.nuget_packages.resolve())
+    package(arguments.out.resolve(), arguments.dotnet, arguments.nuget_packages.resolve(), arguments.inno)

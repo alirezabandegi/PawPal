@@ -12,3 +12,8 @@ Requires Windows 11 on x64. This is the unsigned Foundation development build. W
 PawPal keeps preferences at `%LOCALAPPDATA%\PawPal\preferences.json` with a backup beside it. To remove the portable build, exit PawPal and delete the extracted folder. Delete the local PawPal data directory only if you also want to remove the companion and settings. There is no installer for this milestone.
 
 Interactive Windows 11 validation is pending for this development candidate.
+
+
+## Per-user installer
+
+From v0.8.0 onward, GitHub prereleases include a Windows x64 installer. Exit PawPal from the notification area before installing or upgrading. Run the setup EXE to install PawPal for your Windows user and add a Start menu shortcut. For an upgrade, use the same install location. Downloads contain the runtime, so the installer and installed app work offline. Setup and the portable build share the same local preferences, including the companion and habitat. Uninstall from Windows Settings to remove the installed copy and shortcut. Your local companion data is retained.

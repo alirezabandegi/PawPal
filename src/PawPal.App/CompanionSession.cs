@@ -306,13 +306,14 @@ internal sealed class CompanionSession : IDisposable
 
     private void Render(object? sender, EventArgs e)
     {
-        TimeSpan elapsed = Stopwatch.GetElapsedTime(timestamp);
-        timestamp = Stopwatch.GetTimestamp();
+        long now = Stopwatch.GetTimestamp();
+        TimeSpan elapsed = Stopwatch.GetElapsedTime(timestamp, now);
+        timestamp = now;
         Dashboard.PreviewTick(elapsed);
         RefreshFocus();
-        if (Stopwatch.GetElapsedTime(careTimestamp) >= TimeSpan.FromSeconds(15))
+        if (Stopwatch.GetElapsedTime(careTimestamp, now) >= TimeSpan.FromSeconds(15))
         {
-            careTimestamp = Stopwatch.GetTimestamp();
+            careTimestamp = now;
             RefreshCare();
         }
         if (editor is not null || Settings.Hidden || Settings.Name.Length == 0 || failedOverlay || ActiveMonitor is not { } monitor)
@@ -321,7 +322,7 @@ internal sealed class CompanionSession : IDisposable
                 overlay.Hide();
             if (furnitureOverlay.IsVisible)
                 furnitureOverlay.Hide();
-            tick.Interval = TimeSpan.FromMilliseconds(250);
+            SetTickInterval(250);
             return;
         }
 
@@ -336,7 +337,7 @@ internal sealed class CompanionSession : IDisposable
             else if (furnitureOverlay.IsVisible)
                 furnitureOverlay.Hide();
             overlay.Render(Settings, position, companion.Activity, frame, companion.FacingLeft);
-            tick.Interval = TimeSpan.FromMilliseconds(reduce ? 250 : companion.Activity == Activity.Walk ? 33 : 100);
+            SetTickInterval(reduce ? 250 : companion.Activity == Activity.Walk ? 33 : 100);
         }
         catch (Win32Exception)
         {
@@ -345,6 +346,13 @@ internal sealed class CompanionSession : IDisposable
             furnitureOverlay.Hide();
             model.ShowStatus("Windows could not place the companion. Choose a habitat or change a desktop setting to retry.");
         }
+    }
+
+    private void SetTickInterval(int milliseconds)
+    {
+        TimeSpan interval = TimeSpan.FromMilliseconds(milliseconds);
+        if (tick.Interval != interval)
+            tick.Interval = interval;
     }
 
     private void Exit()
