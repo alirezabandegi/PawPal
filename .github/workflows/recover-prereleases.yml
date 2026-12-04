@@ -1,0 +1,59 @@
+name: Publish delayed PawPal prereleases
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/recover-prereleases.yml]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'alirezabandegi/PawPal' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: v0.2.0
+            run: "47346202548"
+            source: 3864f3cdb66ea7df75cf6b09bff11dbe4a5d94d2
+            target: milestone-source/v0.2.0
+          - tag: v0.8.0
+            run: "47347760751"
+            source: ce70e6cf35843f54eb53a122e86e2a1d671c3007
+            target: milestone-source/v0.8.0
+    steps:
+      - name: Recover verified milestone assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ matrix.tag }}
+          RUN: ${{ matrix.run }}
+          SOURCE: ${{ matrix.source }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || true)" == false ]]; then
+            exit 0
+          fi
+          [[ "$(gh run view "$RUN" --json headSha --jq .headSha)" == "$SOURCE" ]]
+          gh run download "$RUN" --name pawpal-release-assets
+          (cd artifacts && sha256sum --strict --check "PawPal-$TAG-checksums.sha256")
+          git clone --quiet --filter=blob:none --no-checkout "https://github.com/$GH_REPO.git" source-check
+          git -C source-check diff --quiet "$SOURCE" "origin/$TARGET" -- . ':!.github/workflows'
+          files=(artifacts/PawPal-"$TAG"-*.zip artifacts/PawPal-"$TAG"-checksums.sha256)
+          if [[ "$TAG" == v0.8.0 ]]; then
+            files+=(artifacts/PawPal-"$TAG"-win-x64-setup.exe)
+          fi
+          if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || true)" == true ]]; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            gh release create "$TAG" "${files[@]}" --target "$TARGET" --title "PawPal $TAG" \
+              --notes-file artifacts-notes.md --draft --prerelease --latest=false
+          fi
+          gh release edit "$TAG" --draft=false

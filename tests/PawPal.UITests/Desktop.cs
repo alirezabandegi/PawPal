@@ -14,6 +14,21 @@ internal static class Desktop
     internal const int Transparent = 0x00000020;
     private const int ExtendedStyle = -20;
 
+    internal static bool ClientAnimationsEnabled()
+    {
+        if (!GetSystemParameter(0x1042, 0, out int enabled, 0))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        return enabled != 0;
+    }
+
+    internal static void SetClientAnimations(bool enabled)
+    {
+        if (!SetSystemParameter(0x1043, 0, enabled ? 1 : 0, 0x02))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        if (ClientAnimationsEnabled() != enabled)
+            throw new InvalidOperationException("Windows did not apply the client animation setting.");
+    }
+
     internal static nint FindVisibleWindow(int processId, string title)
     {
         nint match = 0;
@@ -55,6 +70,14 @@ internal static class Desktop
 
     [return: MarshalAs(UnmanagedType.Bool)]
     private delegate bool EnumWindowsCallback(nint window, nint parameter);
+
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetSystemParameter(int action, int parameter, out int value, int flags);
+
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetSystemParameter(int action, int parameter, nint value, int flags);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

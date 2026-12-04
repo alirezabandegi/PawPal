@@ -40,8 +40,11 @@ if (Directory.Exists(settingsDirectory) || Process.GetProcessesByName("PawPal").
 }
 
 Process? app = null;
+bool? initialAnimations = null;
 try
 {
+    initialAnimations = Desktop.ClientAnimationsEnabled();
+    Desktop.SetClientAnimations(false);
     app = StartCandidate();
     var dashboard = Window(app, "PawPal");
     ((SelectionItemPattern)Control(dashboard, "DogChoice").GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
@@ -75,6 +78,24 @@ try
     }
     Console.WriteLine("PASS  Habitat editor opens and saves, with bounded native overlay geometry and styles");
 
+    VerifyMotion(overlay, habitat, expectMovement: true);
+    Console.WriteLine("PASS  The pet moves with Windows Animation effects off");
+    Toggle(dashboard, "MotionChoice");
+    WaitFor(() => ReadPreferences() is { ReducedMotion: true }, "reduced motion to save");
+    Thread.Sleep(500);
+    VerifyMotion(overlay, habitat, expectMovement: false);
+
+    Desktop.SetClientAnimations(true);
+    VerifyMotion(overlay, habitat, expectMovement: false);
+    Toggle(dashboard, "MotionChoice");
+    WaitFor(() => ReadPreferences() is { ReducedMotion: false }, "normal motion to save");
+    VerifyMotion(overlay, habitat, expectMovement: true);
+    Console.WriteLine("PASS  PawPal’s motion preference controls movement at both Windows settings");
+
+    Invoke(dashboard, "CareFeed");
+    WaitFor(() => ReadPreferences() is { Care.Journal: [{ Moment: CareMoment.Fed }, ..] }, "feeding to save");
+    Console.WriteLine("PASS  Feeding saves a local care journal entry");
+
     Toggle(dashboard, "ThroughChoice");
     WaitFor(() => Desktop.HasStyles(overlay, Desktop.Transparent), "full click-through style to apply");
     Toggle(dashboard, "MotionChoice");
@@ -103,8 +124,16 @@ catch (Exception error)
 }
 finally
 {
-    if (app is not null)
-        StopCandidate(app);
+    try
+    {
+        if (app is not null)
+            StopCandidate(app);
+    }
+    finally
+    {
+        if (initialAnimations is { } original)
+            Desktop.SetClientAnimations(original);
+    }
 }
 
 Process StartCandidate() =>
@@ -148,6 +177,25 @@ static AutomationElement Window(Process process, string title)
         return handle != 0;
     }, title);
     return AutomationElement.FromHandle(handle);
+}
+
+static void VerifyMotion(nint overlay, PixelRect habitat, bool expectMovement)
+{
+    var first = Desktop.Bounds(overlay);
+    var watch = Stopwatch.StartNew();
+    TimeSpan duration = TimeSpan.FromSeconds(expectMovement ? 35 : 3);
+    while (watch.Elapsed < duration)
+    {
+        var current = Desktop.Bounds(overlay);
+        Assert(habitat.Contains(current), "The pet moved outside its habitat.");
+        if (current != first)
+        {
+            Assert(expectMovement, "The pet moved while PawPal's Reduce pet motion was on.");
+            return;
+        }
+        Thread.Sleep(40);
+    }
+    Assert(!expectMovement, "The pet did not move while PawPal's Reduce pet motion was off.");
 }
 
 static nint OverlayWindow(Process process)
