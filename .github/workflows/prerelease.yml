@@ -1,0 +1,81 @@
+name: PawPal milestone prerelease
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/prerelease.yml
+      - releases/v*.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pawpal-prerelease
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.repository == 'alirezabandegi/PawPal' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - name: Check milestone release notes
+        id: version
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+          if ($version -cnotmatch '^0\.[2-9]\.0$') { throw "Expected a v0.2.0–v0.9.0 milestone" }
+          $tag = "v$version"
+          Copy-Item "releases/$tag.md" "artifacts-notes.md" -ErrorAction Stop
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "tag=$tag"
+      - name: Build and verify Windows x64 package
+        run: python scripts/package_portable.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: pawpal-release-assets
+          if-no-files-found: error
+          path: |
+            artifacts/*.zip
+            artifacts/*.sha256
+            artifacts-notes.md
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: pawpal-release-assets
+      - name: Publish verified prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.package.outputs.tag }}
+        run: |
+          set -euo pipefail
+          zip="PawPal-$TAG-win-x64-portable.zip"
+          sums="PawPal-$TAG-checksums.sha256"
+          (cd artifacts && sha256sum --check "$sums")
+          if gh release view "$TAG" --json isDraft --jq .isDraft > draft-status; then
+            if ! grep -qx true draft-status; then
+              echo "Release already published. Leaving its assets intact."
+              exit 0
+            fi
+            gh release upload "$TAG" "artifacts/$zip" "artifacts/$sums" --clobber
+          else
+            gh release create "$TAG" "artifacts/$zip" "artifacts/$sums" --target "$GITHUB_SHA" \
+              --title "PawPal $TAG" --notes-file artifacts-notes.md --draft --prerelease --latest=false
+          fi
+          gh release edit "$TAG" --draft=false
