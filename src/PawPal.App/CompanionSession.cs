@@ -911,20 +911,26 @@ internal sealed class CompanionSession : IDisposable
         }
     }
 
-    public void StartToy(int? target = null)
+    public void StartToy(int? target = null, bool reportUnavailable = false)
     {
         if (Settings.Name.Length == 0 || Settings.Hidden || editor != null || IsQuiet || focus.IsRunning)
         {
+            if (reportUnavailable)
+                model.ShowStatus("Show your pet and end any quiet or focus session to throw a toy.");
             return;
         }
         DesktopMonitor? activeMonitor = ActiveMonitor;
         if (activeMonitor is null)
         {
+            if (reportUnavailable)
+                model.ShowStatus("Choose a connected display in Habitat first.");
             return;
         }
         DateTimeOffset utcNow = DateTimeOffset.UtcNow;
         if (utcNow < toyUntil)
         {
+            if (reportUnavailable)
+                model.ShowStatus("Your pet is still chasing the toy.");
             return;
         }
         var (careState, text) = Care.Interact(Settings.Care, CareAction.Play, utcNow);
@@ -1403,13 +1409,13 @@ internal sealed class CompanionSession : IDisposable
         }
     }
 
-    public void OpenPlayroom()
+    public void OpenPlayroom(bool desktopSettings = false)
     {
         if (!Dashboard.IsVisible)
         {
             Open();
         }
-        PlayroomWindow playroomWindow = new PlayroomWindow(this);
+        PlayroomWindow playroomWindow = new PlayroomWindow(this, desktopSettings);
         playroomWindow.Owner = Dashboard;
         playroomWindow.Icon = Dashboard.Icon;
         playroomWindow.ShowDialog();

@@ -49,7 +49,7 @@ function readState(savedFile) {
     })) {
       if (valid(saved[k])) state[k] = saved[k];
     }
-    for (const k of ['motion', 'topmost', 'pass', 'hidden']) if (typeof saved[k] === 'boolean') state[k] = saved[k];
+    for (const k of ['motion', 'topmost', 'pass', 'hidden', 'hideTips', 'habitatChosen']) if (typeof saved[k] === 'boolean') state[k] = saved[k];
     state.life = readLife(saved.life);
     const c = saved.care;
     if (c && ['fullness', 'fun', 'energy'].every(k => Number.isFinite(c[k]) && c[k] >= 0 && c[k] <= 100)
@@ -65,6 +65,35 @@ function readState(savedFile) {
 const state = readState();
 state.life ??= readLife();
 let storageFailed = false;
+let guideRequested = false;
+let previousHabitat = null;
+let previewReaction = null;
+
+function renderGuide() {
+  const hasHabitat = state.habitatChosen ?? Boolean(state.name && state.care.bond);
+  const step = !state.name ? ['Choose a cat or dog, give them a name, and welcome them home.', 'Choose a pet', 'pet']
+    : !hasHabitat ? ['Give your pet a home. Apply a corner preset or draw a custom space.', 'Go to Habitat', 'room']
+    : !state.care.bond ? ['Try feeding, playing, talking, or napping and watch your pet respond.', 'Go to My Pet', 'pet']
+    : ['Try placing a bed in Habitat or starting a game in Playroom.', 'Go to Playroom', 'playroom'];
+  const visible = guideRequested || (!state.hideTips && (!state.name || !hasHabitat || !state.care.bond));
+  el('getting-started').hidden = !visible;
+  el('guide-toggle').setAttribute('aria-expanded', visible);
+  el('guide-text').textContent = step[0];
+  const button = el('guide-action');
+  button.textContent = step[1];
+  button.dataset.destination = step[2];
+}
+function rememberHabitat() {
+  previousHabitat = {
+    display: state.display, regions: [...state.regions],
+    habitatChosen: state.habitatChosen
+  };
+  el('undo-habitat').disabled = false;
+}
+function habitatFeedback(text) {
+  el('habitat-feedback').textContent = text;
+  message(text);
+}
 function save() {
   try { localStorage.setItem(storageKey, JSON.stringify(state)); }
   catch {
@@ -114,6 +143,20 @@ function renderCare(reply, changed = false) {
   if (lastMood !== current && !isQuiet() && !focusEnd && performance.now() >= toyEnd)
     react({ Sleepy: 'yawn', Bored: 'nudge', Hungry: 'eat', Thirsty: 'eat', Happy: 'greet' }[current], 1200);
   el('mood').textContent = current;
+  if (lastMood !== current) {
+    const cue = {
+      Hungry: ['A snack will fill the food meter.', 'Feed now', 'Feed'],
+      Bored: ['A little play will raise the fun meter.', 'Play together', 'Play'],
+      Sleepy: ['A nap will restore energy.', 'Take a nap', 'Nap'],
+      Thirsty: ['Add a water bowl so your pet can drink.', 'Arrange furniture', 'Room'],
+      Happy: ['Your pet is happy to keep you company.', '', '']
+    }[current];
+    el('care-cue').textContent = cue[0];
+    const next = el('care-next');
+    next.textContent = cue[1];
+    next.dataset.command = cue[2];
+    next.hidden = !cue[2];
+  }
   el('bond').textContent = `Bond · ${state.care.bond}`;
   if (reply || lastMood !== current) el('reply').textContent = reply ?? describe();
   lastMood = current;
@@ -165,6 +208,8 @@ function interact(action) {
   c.bond = bond;
   c.journal = [{ when: now, action: actions[action] }, ...c.journal].slice(0, 12);
   renderCare(reply, true);
+  previewReaction = { pose: { Feed: 'eat', Play: 'trick', Talk: 'greet', Nap: 'sleep' }[action], started: performance.now() };
+  renderGuide();
   makeSound();
   save();
 }
@@ -213,7 +258,10 @@ function paint(now) {
   const preview = el('pet');
   if (!el('dashboard').hidden && !preview.closest('.page').hidden) {
     preview.alt = choices === 'cat' ? 'Orange tabby' : 'Golden dog';
-    sprite(preview, choices, 'idle', state.motion ? 0 : frameAt('idle', now), el('coat').value);
+    const reacting = previewReaction && choices === state.species && now - previewReaction.started < 2200;
+    const pose = reacting ? previewReaction.pose : 'idle';
+    const age = reacting ? now - previewReaction.started : now;
+    sprite(preview, choices, pose, state.motion ? 0 : frameAt(pose, age), el('coat').value);
   }
   const show = Boolean(mode !== 'Hide' && state.name && !state.hidden && !editing && !exited && !(isQuiet() && state.life.quietHide));
   pet.hidden = !show;
@@ -285,13 +333,14 @@ function renderSettings() {
   el('tray').querySelector('[data-command="hide"]').disabled = !state.name;
   for (const action of Object.keys(actions)) el('tray').querySelector(`[data-command="${action}"]`).disabled = !state.name || exited;
   el('adopt-button').textContent = el('species').value === state.species && state.name ? 'Save companion' : 'Welcome home';
+  renderGuide();
   paint(performance.now());
 }
 function showPage(panel) {
   el('dashboard').hidden = false;
   document.querySelectorAll('[data-page]').forEach(button => button.setAttribute('aria-pressed', button.dataset.page === panel));
   document.querySelectorAll('[data-panel]').forEach(section => { section.hidden = section.dataset.panel !== panel; });
-  if (panel === 'life') renderLife();
+  if (panel === 'room' || panel === 'settings') renderLife();
   if (panel === 'playroom') renderPlayroom();
 }
 function toggleTray(value) {
@@ -345,6 +394,7 @@ function startHabitat() {
   habitatForm.hidden = editor.hidden = draftGuide.hidden = false;
   writeDraft(state.regions[state.display]);
   el('display').disabled = true;
+  el('undo-habitat').disabled = true;
   renderSettings();
   habitatForm.elements.x.focus();
 }
@@ -352,8 +402,9 @@ function endHabitat() {
   editing = dragOrigin = null;
   habitatForm.hidden = editor.hidden = draftGuide.hidden = true;
   el('display').disabled = false;
+  el('undo-habitat').disabled = !previousHabitat;
   renderSettings();
-  el('draw-habitat').focus();
+  if (!el('draw-habitat').closest('[hidden]')) el('draw-habitat').focus();
 }
 function pointer(event) {
   const bounds = editor.getBoundingClientRect();
@@ -410,23 +461,67 @@ habitatForm.addEventListener('submit', event => {
     message('Use a habitat at least 18% wide and tall, entirely inside this display.');
     return;
   }
+  rememberHabitat();
   state.regions[state.display] = region;
+  state.habitatChosen = true;
   position = 0;
   save();
   endHabitat();
-  message('Custom habitat saved.');
+  habitatFeedback('Custom habitat saved.');
 });
 el('cancel-habitat').onclick = endHabitat;
 el('draw-habitat').onclick = startHabitat;
 el('apply-preset').onclick = () => {
+  rememberHabitat();
+  state.habitatChosen = true;
   state.regions[state.display] = preset(el('corner').value);
   position = 0;
   if (editing) endHabitat();
   save();
   renderSettings();
-  message('Corner preset saved.');
+  habitatFeedback('Corner preset saved.');
+};
+el('undo-habitat').onclick = () => {
+  if (!previousHabitat || editing) return;
+  const { display, regions, habitatChosen, oldRoom, replacedRoom } = previousHabitat;
+  Object.assign(state, { display, regions, habitatChosen });
+  if (replacedRoom === state.life.room) state.life.room = oldRoom;
+  previousHabitat = null;
+  el('undo-habitat').disabled = true;
+  position = 0;
+  roomVisit = null;
+  save();
+  restoreControls();
+  habitatFeedback('Previous habitat restored.');
+};
+el('guide-toggle').onclick = () => {
+  guideRequested = el('getting-started').hidden;
+  state.hideTips = !guideRequested;
+  save();
+  renderGuide();
+};
+el('guide-action').onclick = () => {
+  showPage(el('guide-action').dataset.destination);
+  if (!state.name) {
+    el('profile').open = true;
+    el('species').focus();
+  } else {
+    document.querySelector('[data-page][aria-pressed=true]').focus();
+  }
+};
+el('care-next').onclick = () => {
+  const command = el('care-next').dataset.command;
+  if (command === 'Room') {
+    showPage('room');
+    el('room-editor').open = true;
+    el('room-editor').querySelector('select').focus();
+  } else {
+    interact(command);
+    if (el('care-next').hidden) document.querySelector(`[data-action="${command}"]`).focus();
+  }
 };
 
+el('profile').open = !state.name;
 const choices = { species: 'species', name: 'name', coat: 'coat', personality: 'personality', favorite: 'favorite', greeting: 'greeting' };
 for (const [key, id] of Object.entries(choices)) el(id).value = state[key];
 el('species').addEventListener('change', () => {
@@ -437,6 +532,7 @@ el('species').addEventListener('change', () => {
 });
 el('adopt').addEventListener('submit', event => {
   event.preventDefault();
+  const adopting = !state.name;
   const species = el('species').value;
   const name = el('name').value.trim() || (species === 'dog' ? 'Biscuit' : 'Marmalade');
   if (!clean(name, 24)) { message('Choose a name without control characters.'); return; }
@@ -453,6 +549,10 @@ el('adopt').addEventListener('submit', event => {
   for (const key of ['coat', 'personality', 'favorite']) state[key] = el(key).value;
   Object.assign(state, { species, name, hidden: false });
   el('name').value = name;
+  if (adopting) {
+    el('profile').open = false;
+    el('profile').querySelector('summary').focus();
+  }
   react('idle', 2400);
   renderCare(describe(), true);
   renderLife();
@@ -471,10 +571,22 @@ for (const [key, id] of Object.entries({
   if (check) control.checked = state[key];
   else control.value = state[key];
   control.addEventListener('change', () => {
+    if (key === 'display') rememberHabitat();
     state[key] = check ? control.checked : ['size', 'display'].includes(key) ? Number(control.value) : control.value;
     if (key === 'display') position = 0;
     save();
     renderSettings();
+    if (key === 'pass') {
+      const text = state.pass
+        ? 'Click-through is on. Turn it off here or from the demo tray.'
+        : 'Click-through is off. You can click your pet again.';
+      lifeMessage(text);
+      message(text);
+    } else if (key === 'motion') {
+      lifeMessage(state.motion ? 'Reduced motion is on.' : 'Reduced motion is off.');
+    } else if (key === 'furniture') {
+      habitatFeedback('Habitat furniture updated.');
+    }
   });
 }
 el('open-dashboard').onclick = openPawPal;
@@ -903,9 +1015,12 @@ function refreshLifeFields() {
   }
 }
 function useSavedHabitat(habitat) {
+  rememberHabitat();
+  state.habitatChosen = true;
   state.display = habitat.display;
   state.regions[state.display] = habitat.region;
-  state.life.room = habitat.room;
+  previousHabitat.oldRoom = state.life.room;
+  state.life.room = previousHabitat.replacedRoom = habitat.room;
   position = 0;
   roomVisit = null;
   save();
@@ -950,10 +1065,10 @@ function setupLife() {
     }).filter(r => r.item !== 'None');
     const layout = readRoom(draft);
     if (layout.length !== draft.length) {
-      lifeMessage('Give each object a distinct spot with both coordinates between 0 and 100.'); return;
+      habitatFeedback('Give each object a distinct spot with both coordinates between 0 and 100.'); return;
     }
     state.life.room = layout;
-    save(); renderLife(); lifeMessage('Room layout saved.');
+    save(); renderLife(); habitatFeedback('Room layout saved. Watch your pet explore it.');
   };
   el('arrange-room').onclick = () => {
     roomEditing = !roomEditing;
@@ -985,10 +1100,10 @@ function setupLife() {
     dragRoom = null;
     if (event.type === 'pointerup' && state.life.room.includes(item)) {
       if (state.life.room.some(other => other !== item && other.x === draft.x && other.depth === draft.depth))
-        lifeMessage('That spot is already occupied.');
+        habitatFeedback('That spot is already occupied.');
       else {
         state.life.room = state.life.room.map(other => other === item ? draft : other);
-        save(); renderLife(); lifeMessage('Object moved.');
+        save(); renderLife(); habitatFeedback('Object moved.');
       }
     }
     roomSignature = '';
@@ -1006,7 +1121,13 @@ function setupLife() {
     if (state.life.gentle) state.care.updated = Date.now();
     save(); restoreControls();
   };
-  el('play-toy').onclick = () => playWithToy();
+  el('play-toy').onclick = () => {
+    const before = state.life.toys;
+    playWithToy();
+    playroomMessage(state.life.toys !== before ? `${state.name} is chasing the toy.`
+      : state.care.energy < 15 ? 'Your pet needs a nap first.'
+      : 'Show your pet and wait until the current toy, quiet time, or focus session ends.');
+  };
   pet.addEventListener('pointerdown', event => { pointerStart = { x: event.clientX, y: event.clientY }; pet.setPointerCapture(event.pointerId); });
   pet.addEventListener('pointerup', event => {
     if (pointerStart) {
@@ -1030,14 +1151,15 @@ function setupLife() {
   el('save-room').onclick = () => {
     const name = el('habitat-name').value.trim();
     const others = state.life.habitats.filter(h => h.name.toLowerCase() !== name.toLowerCase());
-    if (!clean(name, 24) || !name || others.length >= 8) { lifeMessage('Enter a habitat name. PawPal can keep up to eight.'); return; }
+    if (!clean(name, 24) || !name || others.length >= 8) { habitatFeedback('Enter a habitat name. PawPal can keep up to eight.'); return; }
     state.life.habitats = [...others, { name, room: state.life.room, display: state.display, region: state.regions[state.display] }];
-    save(); renderLife(); lifeMessage('Habitat saved.');
+    save(); renderLife(); habitatFeedback('Habitat saved.');
   };
   el('load-room').onclick = () => {
     const habitat = state.life.habitats[Number(el('saved-habitats').value)];
     if (!habitat) return;
     useSavedHabitat(habitat);
+    habitatFeedback("Saved habitat loaded.");
   };
   el('save-reminder').onclick = () => {
     const item = { time: el('reminder-time').value, type: el('reminder-type').value };
@@ -1063,6 +1185,9 @@ function setupLife() {
       if (!confirm(`Replace browser companion data with the backup for ${restored.name || 'an empty habitat'}?`)) return;
       Object.assign(state, restored);
       if (state.life.gentle) state.care.updated = Date.now();
+      previousHabitat = null;
+      el('undo-habitat').disabled = true;
+      el('profile').open = !state.name;
       save(); restoreControls(); lifeMessage('Browser backup restored.');
     } catch { lifeMessage('Choose a valid PawPal browser backup.'); }
   };

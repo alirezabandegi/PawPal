@@ -21,6 +21,10 @@ internal partial class MainWindow : Window
     private bool syncing = true;
     private HabitatItem? studioFurniture;
     private Species? draftSpecies;
+    private (string Monitor, PixelRect? Region)? previousHabitat;
+    private DateTimeOffset reactionUntil;
+    private Activity previewActivity;
+    private bool guideRequested;
     private readonly SpriteAnimation animation = new();
     private Species DraftSpecies => DogChoice.IsChecked == true ? Species.Dog : Species.Cat;
 
@@ -35,6 +39,7 @@ internal partial class MainWindow : Window
         UpdatePreferences(resetForm: true);
         model.ShowPreview(Sprites.Get(DraftSpecies, coat: DraftCoat));
         Icon = session.Icon.ToBitmapSource();
+        CompanionProfile.IsExpanded = !model.HasCompanion;
     }
 
     public void UpdatePreferences(bool resetForm = false)
@@ -61,6 +66,7 @@ internal partial class MainWindow : Window
         TopChoice.IsChecked = settings.AlwaysOnTop;
         ThroughChoice.IsChecked = settings.ClickThrough;
         syncing = false;
+        RefreshGuide();
     }
 
     public void UpdateMonitors()
@@ -77,9 +83,9 @@ internal partial class MainWindow : Window
     {
         if (IsVisible && WindowState != WindowState.Minimized)
         {
-            int frame = animation.Advance(Activity.Idle, elapsed,
-                session.Settings.ReducedMotion);
-            model.ShowPreview(Sprites.Get(DraftSpecies, Activity.Idle, frame, DraftCoat));
+            var pose = DateTimeOffset.UtcNow < reactionUntil ? previewActivity : Activity.Idle;
+            int frame = animation.Advance(pose, elapsed, session.Settings.ReducedMotion);
+            model.ShowPreview(Sprites.Get(DraftSpecies, pose, frame, DraftCoat));
         }
     }
 
@@ -132,6 +138,7 @@ internal partial class MainWindow : Window
             model.ShowStatus("Use a greeting without line breaks or control characters.");
             return;
         }
+        var adopting = !model.HasCompanion;
         session.Apply(updated with
         {
             Hidden = false,
@@ -139,6 +146,8 @@ internal partial class MainWindow : Window
             Furniture = studioFurniture ?? session.Settings.Furniture
         },
             $"{name} is home. You can draw a habitat or choose a corner preset.", resetCompanion: true);
+        if (adopting && model.HasCompanion)
+            CompanionProfile.IsExpanded = false;
     }
 
     private const string PackFilter = "PawPal preferences pack (*.json)|*.json";
@@ -188,8 +197,30 @@ internal partial class MainWindow : Window
 
     private void CareSelected(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string action } && Enum.TryParse<CareAction>(action, out var selected))
-            session.CareFor(selected);
+        if (sender is not Button { Tag: string action })
+            return;
+        if (action == "Room")
+        {
+            DashboardTabs.SelectedItem = HabitatTab;
+            session.OpenRoomEditor(this);
+            return;
+        }
+        if (!Enum.TryParse<CareAction>(action, out var selected))
+            return;
+
+        var journal = session.Settings.Care.Journal;
+        session.CareFor(selected);
+        if (journal == session.Settings.Care.Journal)
+            return;
+        previewActivity = selected switch
+        {
+            CareAction.Feed => Activity.Eat,
+            CareAction.Play => Activity.Trick,
+            CareAction.Nap => Activity.Sleep,
+            _ => Activity.Greet
+        };
+        reactionUntil = DateTimeOffset.UtcNow.AddSeconds(2);
+        RefreshGuide();
     }
 
     private void SettingsChanged(object sender, RoutedEventArgs e)
@@ -206,7 +237,13 @@ internal partial class MainWindow : Window
             ReducedMotion = MotionChoice.IsChecked == true,
             AlwaysOnTop = TopChoice.IsChecked == true,
             ClickThrough = ThroughChoice.IsChecked == true
-        }, "Desktop settings saved.");
+        }, ReferenceEquals(sender, ThroughChoice)
+            ? ThroughChoice.IsChecked == true
+                ? "Click-through is on. Turn it off here or from the PawPal tray menu."
+                : "Click-through is off. You can click your pet again."
+            : ReferenceEquals(sender, MotionChoice)
+                ? MotionChoice.IsChecked == true ? "Reduced motion is on." : "Reduced motion is off."
+                : ReferenceEquals(sender, FurnitureChoice) ? "Habitat furniture updated." : "Desktop settings saved.");
     }
 
     private void MonitorChanged(object sender, SelectionChangedEventArgs e)
@@ -220,17 +257,87 @@ internal partial class MainWindow : Window
     {
         if (MonitorChoice.SelectedItem is DesktopMonitor monitor &&
             CornerChoice.SelectedItem is ComboBoxItem { Tag: string value })
-            session.SetPreset(monitor, Enum.Parse<HabitatCorner>(value));
+            ChangeHabitat(() => session.SetPreset(monitor, Enum.Parse<HabitatCorner>(value)));
         else
             model.ShowStatus("No suitable display is available.");
     }
 
     private void EditHabitat(object sender, RoutedEventArgs e) =>
-        session.EditHabitat(MonitorChoice.SelectedItem as DesktopMonitor);
+        ChangeHabitat(() => session.EditHabitat(MonitorChoice.SelectedItem as DesktopMonitor));
+
+    private void ChangeHabitat(Action change)
+    {
+        var before = (session.Settings.Monitor, session.Settings.Region);
+        change();
+        if (before == (session.Settings.Monitor, session.Settings.Region))
+            return;
+        previousHabitat = before;
+        UndoHabitatButton.IsEnabled = true;
+    }
+
+    private void UndoHabitat(object sender, RoutedEventArgs e)
+    {
+        if (previousHabitat is not { } before)
+            return;
+        var restored = session.Settings with { Monitor = before.Monitor, Region = before.Region };
+        session.Apply(restored, "Previous habitat restored.");
+        if (session.Settings != restored)
+            return;
+        previousHabitat = null;
+        UndoHabitatButton.IsEnabled = false;
+        MonitorChoice.SelectedItem = session.Monitors.FirstOrDefault(monitor => monitor.Device == before.Monitor)
+            ?? session.Monitors.FirstOrDefault();
+    }
+
+    private void ArrangeFurniture(object sender, RoutedEventArgs e) => session.OpenRoomEditor(this);
+
+    private void ThrowToy(object sender, RoutedEventArgs e) => session.StartToy(reportUnavailable: true);
+
+    private void DashboardTabChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.Source == DashboardTabs && !syncing)
+            RefreshGuide();
+    }
+
+    private void RefreshGuide()
+    {
+        var settings = session.Settings;
+        bool unfinished = !model.HasCompanion || settings.Region is null || settings.Care.Bond == 0;
+        Guide.Visibility = guideRequested || (!settings.HideGettingStartedTips && unfinished)
+            ? Visibility.Visible : Visibility.Collapsed;
+        (GuideText.Text, GuideAction.Content) = !model.HasCompanion
+            ? ("Choose a cat or dog, give them a name, and welcome them home.", "Choose a pet")
+            : settings.Region is null
+                ? ("Give your pet a home. Choose a display and apply a corner preset, or draw your own area.", "Go to Habitat")
+                : settings.Care.Bond == 0
+                    ? ("Try feeding, playing, talking, or napping. Your pet will respond and the care meters will update.", "Go to My Pet")
+                    : ("Try placing a bed in Habitat or starting a game in Playroom.", "Go to Playroom");
+    }
+
+    private void ToggleGuide(object sender, RoutedEventArgs e)
+    {
+        guideRequested = Guide.Visibility != Visibility.Visible;
+        session.Apply(session.Settings with { HideGettingStartedTips = !guideRequested },
+            guideRequested ? "Getting-started tips shown." : "Getting-started tips hidden.");
+    }
+
+    private void NextGuide(object sender, RoutedEventArgs e)
+    {
+        DashboardTabs.SelectedItem = !model.HasCompanion ? MyPetTab
+            : session.Settings.Region is null ? HabitatTab
+            : session.Settings.Care.Bond == 0 ? MyPetTab : PlayroomTab;
+        if (!model.HasCompanion)
+        {
+            CompanionProfile.IsExpanded = true;
+            CompanionName.Focus();
+        }
+    }
 
     private void ToggleFocus(object sender, RoutedEventArgs e) => session.ToggleFocus();
 
     private void OpenPlayroom(object sender, RoutedEventArgs e) => session.OpenPlayroom();
+
+    private void OpenWindowsSettings(object sender, RoutedEventArgs e) => session.OpenPlayroom(desktopSettings: true);
 
     private void OpenCompanionSettings(object sender, RoutedEventArgs e) => session.OpenLifeSettings();
 

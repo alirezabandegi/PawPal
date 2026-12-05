@@ -61,6 +61,15 @@ try
     WaitFor(() => ReadPreferences() is { Name: petName, Species: Species.Dog }, "dog adoption to be saved");
     Invoke(dashboard, "ApplyPreset");
     WaitFor(() => ReadPreferences() is { Region: not null }, "corner preset to be saved");
+    if (dashboard.FindFirst(TreeScope.Descendants,
+        new PropertyCondition(AutomationElement.AutomationIdProperty, "HabitatTab")) is not null)
+    {
+        Invoke(dashboard, "UndoHabitat");
+        WaitFor(() => ReadPreferences() is { Region: null }, "undo to restore the default habitat");
+        Invoke(dashboard, "ApplyPreset");
+        WaitFor(() => ReadPreferences() is { Region: not null }, "corner preset to save again");
+        Console.WriteLine("PASS  Dashboard Habitat tab and undo");
+    }
     Console.WriteLine("PASS  Product launch, dog adoption, and corner preset");
 
     Invoke(dashboard, "EditHabitat");
@@ -134,6 +143,7 @@ try
     Console.WriteLine("PASS  Name, habitat, and overlay preferences persist after process restart");
     var version = FileVersionInfo.GetVersionInfo(executable).ProductVersion ?? "";
     bool testedPlayroom = version.StartsWith("1.0.0-rc.4", StringComparison.Ordinal)
+        || version.StartsWith("1.1.0-preview.", StringComparison.Ordinal)
         || version.Split('+')[0] == "1.0.0";
     if (version.StartsWith("1.0.0-rc.2", StringComparison.Ordinal) || testedPlayroom)
     {
@@ -260,6 +270,7 @@ static void VerifyMotion(nint overlay, PixelRect habitat, bool expectMovement)
 
 static void CaptureEvidence(Process process, AutomationElement dashboard, bool windowAnimations, bool expectMotion)
 {
+    DashboardNavigation.Reveal(dashboard, "MyPetTab");
     Directory.CreateDirectory("windows-evidence");
     var scroll = dashboard.FindFirst(TreeScope.Descendants,
         new PropertyCondition(AutomationElement.IsScrollPatternAvailableProperty, true));
@@ -345,6 +356,7 @@ static nint OverlayWindow(Process process)
 
 static AutomationElement Control(AutomationElement window, string id)
 {
+    DashboardNavigation.Reveal(window, id);
     var condition = new PropertyCondition(AutomationElement.AutomationIdProperty, id);
     AutomationElement? control = null;
     WaitFor(() => (control = window.FindFirst(TreeScope.Descendants, condition)) is not null, $"control {id}");

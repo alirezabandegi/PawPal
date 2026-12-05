@@ -183,6 +183,7 @@ internal static class DisplayMatrix
 
     private static AutomationElement Match(AutomationElement window, string kind, string value)
     {
+        DashboardNavigation.Reveal(window, value);
         var property = kind == "id" ? AutomationElement.AutomationIdProperty : AutomationElement.NameProperty;
         AutomationElement? result = null;
         Wait(() => (result = window.FindFirst(TreeScope.Descendants, new PropertyCondition(property, value))) is not null, value);

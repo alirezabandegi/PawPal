@@ -44,6 +44,7 @@ public sealed record Preferences
     public int Volume { get; init; }
     public bool Sounds { get; init; }
     public DesktopAutomation Automation { get; init; } = new();
+    public bool HideGettingStartedTips { get; init; }
     public bool ReminderBubble { get; init; }
 
     public bool IsValid() =>
@@ -68,10 +69,10 @@ public sealed record Preferences
         SharedHabitat, GentleCare, QuietHours, QuietHide, QuietStart, QuietEnd, Volume, Sounds, ReminderBubble);
 
     public bool Equals(Preferences? other) => ReferenceEquals(this, other) || other is not null
-        && Automation == other.Automation && ValueFields.Equals(other.ValueFields) && SaveValues.Equal(Reminders, other.Reminders)
+        && HideGettingStartedTips == other.HideGettingStartedTips && Automation == other.Automation && ValueFields.Equals(other.ValueFields) && SaveValues.Equal(Reminders, other.Reminders)
         && SaveValues.Equal(Habitats, other.Habitats) && SaveValues.Equal(Room, other.Room);
 
-    public override int GetHashCode() => HashCode.Combine(ValueFields, Automation, SaveValues.Hash(Reminders),
+    public override int GetHashCode() => HashCode.Combine(ValueFields, Automation, HideGettingStartedTips, SaveValues.Hash(Reminders),
         SaveValues.Hash(Habitats), SaveValues.Hash(Room));
 
     internal static bool ValidRegion(PixelRect region) =>

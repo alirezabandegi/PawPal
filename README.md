@@ -9,7 +9,7 @@
 
 PawPal is a desktop companion designed for Windows 11. Adopt a cat or dog, define its desktop habitat, and build a bond by feeding, playing, chatting, and resting together.
 
-**Latest published Windows build** [PawPal v1.0.0](https://github.com/alirezabandegi/PawPal/releases/tag/v1.0.0) · [Windows validation](docs/PROGRESS.md)
+**Stable Windows build** [PawPal v1.0.0](https://github.com/alirezabandegi/PawPal/releases/tag/v1.0.0) · [Windows validation](docs/PROGRESS.md)
 
 ![PawPal 1.0.0 dashboard with a golden dog and saved habitat](https://github.com/alirezabandegi/PawPal/releases/download/v1.0.0/PawPal-v1.0.0-dashboard.png)
 
@@ -44,7 +44,9 @@ Run the per-user setup EXE or extract the complete portable ZIP and open `PawPal
 
 ## Try the interactive habitat in your browser
 
-Adopt a cat or dog, then open **Routines → Interactive habitat** to place, move, recolor, and remove up to eight pieces of furniture. Your pet can nap on a bed, hide in a box, investigate toys, and seek out its food or water bowl.
+Adopt a cat or dog, then open **Habitat → Add or remove furniture** to place, move, recolor, and remove up to eight pieces of furniture. Your pet can nap on a bed, hide in a box, investigate toys, and seek out its food or water bowl.
+
+Use **My Pet** for care and the bond journal, **Habitat** for placement and furniture, **Playroom** for activities, and **Settings** for preferences and backups. The question-mark button shows getting-started tips.
 
 In **Playroom**, try the mini-games, customize toys, and export a PNG portrait or GIF sticker. The demo simulates Windows integrations inside the page. Companion data and layouts stay in your browser.
 
@@ -67,6 +69,7 @@ In **Playroom**, try the mini-games, customize toys, and export a PNG portrait o
 | v1.0.0-rc.2 | Companion Life |
 | v1.0.0-rc.4 | Playroom and interactive habitats |
 | v1.0.0 | Stable public release |
+| v1.1.0-preview.1 | Guided setup, four-tab dashboard, clearer feedback, and habitat undo |
 
 See the [roadmap](ROADMAP.md) for what each milestone covers.
 

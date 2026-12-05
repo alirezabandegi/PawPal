@@ -74,3 +74,12 @@ details,footer{font-size:.82rem}footer{margin-top:22px}.file-button{position:rel
 #desktop-toy[data-shape=Yarn]{border-radius:12%;border:3px double #38243b}
 #desktop-toy[data-shape=Feather]{clip-path:polygon(5% 90%,25% 35%,60% 8%,96% 0,83% 48%,54% 76%)}
 #desktop-pet.blanketed::before{content:"";position:absolute;inset:61% 13% 14%;background:#a687d6;box-shadow:0 4px #60437a,inset 0 4px #cfb8f3;clip-path:polygon(0 22%,12% 22%,12% 0,88% 0,88% 22%,100% 22%,100% 100%,0 100%);pointer-events:none}
+
+.panel-tools,.care-cue,.guide{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.guide{padding:10px 15px;border-bottom:1px solid var(--line);background:var(--surface);justify-content:space-between}
+.guide p,.care-cue p{margin:0;flex:1;min-width:9rem}
+.care-cue{margin:8px 0 12px}
+#profile{margin:0 0 12px}
+#profile form{padding:8px 0 0}
+details>summary{cursor:pointer}
+details[open]>summary{margin-bottom:8px}

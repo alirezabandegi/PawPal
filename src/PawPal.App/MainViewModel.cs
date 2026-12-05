@@ -20,6 +20,11 @@ internal sealed class MainViewModel : INotifyPropertyChanged
         : "Choose a cat or dog, give them a name, and welcome them home.";
     public bool HasCompanion => preferences.Name.Length != 0;
     public string MoodLabel { get; private set; } = "";
+    public string CareCue { get; private set; } = "";
+    public string CareCueAction { get; private set; } = "";
+    public string CareCueCommand { get; private set; } = "";
+    public bool HasCareCueAction => CareCueAction.Length > 0;
+    public double Fullness { get; private set; }
     public string CareMeters { get; private set; } = "";
     public string BondLabel { get; private set; } = "";
     public string Journal { get; private set; } = "";
@@ -57,7 +62,26 @@ internal sealed class MainViewModel : INotifyPropertyChanged
 
     public void ShowCare(CareState state, string? reply = null)
     {
-        MoodLabel = CompanionText.MoodLabel(Care.GetMood(state));
+        var mood = Care.GetMood(state);
+        MoodLabel = CompanionText.MoodLabel(mood);
+        var cue = mood switch
+        {
+            Mood.Hungry => ("A snack will fill the food meter.", "Feed now", "Feed"),
+            Mood.Bored => ("A little play will raise the fun meter.", "Play together", "Play"),
+            Mood.Sleepy => ("A nap will restore energy.", "Take a nap", "Nap"),
+            Mood.Thirsty => ("Add a water bowl so your pet can drink.", "Arrange furniture", "Room"),
+            _ => ("Your pet is happy to keep you company.", "", "")
+        };
+        if ((CareCue, CareCueAction, CareCueCommand) != cue)
+        {
+            (CareCue, CareCueAction, CareCueCommand) = cue;
+            PropertyChanged?.Invoke(this, new(nameof(CareCue)));
+            PropertyChanged?.Invoke(this, new(nameof(CareCueAction)));
+            PropertyChanged?.Invoke(this, new(nameof(CareCueCommand)));
+            PropertyChanged?.Invoke(this, new(nameof(HasCareCueAction)));
+        }
+        Fullness = state.Fullness;
+        PropertyChanged?.Invoke(this, new(nameof(Fullness)));
         CareMeters = $"{CompanionText.Meters(state)} · Water {state.Hydration:0}%";
         PropertyChanged?.Invoke(this, new(nameof(MoodLabel)));
         PropertyChanged?.Invoke(this, new(nameof(CareMeters)));

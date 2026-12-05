@@ -37,10 +37,10 @@ internal sealed class PlayroomWindow : Window
 
     private static readonly string[] Destinations = new string[3] { "Tunnel", "Hurdle", "Platform" };
 
-    internal PlayroomWindow(CompanionSession session)
+    internal PlayroomWindow(CompanionSession session, bool desktopSettings = false)
     {
         this.session = session;
-        base.Title = "PawPal Playroom";
+        base.Title = desktopSettings ? "Windows settings" : "PawPal Playroom";
         base.Width = 690.0;
         base.Height = 670.0;
         base.MinWidth = 430.0;
@@ -56,10 +56,16 @@ internal sealed class PlayroomWindow : Window
         TabControl tabControl = new TabControl();
         dockPanel.Children.Add(tabControl);
         base.Content = dockPanel;
-        BuildGames(Page(tabControl, "Games"));
-        BuildToys(Page(tabControl, "Toys and layouts"));
-        BuildStudio(Page(tabControl, "Keepsakes"));
-        BuildDesktop(Page(tabControl, "Windows"));
+        if (desktopSettings)
+        {
+            BuildDesktop(Page(tabControl, "Startup and integrations"));
+        }
+        else
+        {
+            BuildGames(Page(tabControl, "Games"));
+            BuildToys(Page(tabControl, "Toys and layouts"));
+            BuildStudio(Page(tabControl, "Keepsakes"));
+        }
         base.Closed += delegate
         {
             gameTimer?.Stop();

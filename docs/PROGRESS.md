@@ -49,3 +49,9 @@ The native Windows 11 x64 desktop reported a 3840 × 1080 primary display and a 
 The mixed-scaling run reproduced a habitat editor overflow at 125% on the left display. The editor now converts the target work area from physical pixels to WPF units after Windows places the window on the target display. The native regression passed for both pets on the primary display at 100% (96 DPI) and the left display at 125% (120 DPI), including editor coverage and saving, all three pet sizes, click-through, reduced motion, and destination restore after restart.
 
 The hosted stable-release workflow passed the Windows desktop smoke test, installer upgrade, offline launch, and uninstall data preservation. The public release includes the installer, portable ZIP, offline HTML demo, and a dashboard image captured in the disposable runner. [Release checks](https://github.com/alirezabandegi/PawPal/actions/runs/47484442919) · [Stable release and SHA-256 checksums](https://github.com/alirezabandegi/PawPal/releases/tag/v1.0.0)
+
+## Usability preview
+
+The Windows app and browser demo now organize controls under My Pet, Habitat, Playroom, and Settings. Both guide new users through choosing a pet, placing its habitat, and trying a care action. Existing local saves can load with the updated dashboard, and the guide preference is optional in saved data. Users can undo a habitat placement during the current session.
+
+The preview workflow builds the Windows x64 installer and portable ZIP, runs the hosted Windows desktop smoke test, and verifies upgrade from v1.0.0 before publishing. The new dashboard still needs a hands-on Windows 11 check across two displays before a stable release.

@@ -36,85 +36,74 @@
         <p id="desktop-message" class="desktop-message" role="status">Choose a cat or dog to get started.</p>
       </section>
       <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
-        <header class="panel-top"><h2 id="dashboard-title">PawPal</h2><button id="close-dashboard" aria-label="Close dashboard" type="button">×</button></header>
-        <div class="tabs" aria-label="Dashboard sections"><button type="button" aria-pressed="true" data-page="pet">Companion</button><button type="button" aria-pressed="false" data-page="room">Desktop</button><button type="button" aria-pressed="false" data-page="studio">Pet Studio</button><button type="button" aria-pressed="false" data-page="life">Routines</button><button type="button" aria-pressed="false" data-page="playroom">Playroom</button></div>
+        <header class="panel-top"><h2 id="dashboard-title">PawPal</h2><div class="panel-tools"><button id="guide-toggle" aria-label="Toggle getting-started tips" aria-controls="getting-started" aria-expanded="false" type="button">?</button><button id="close-dashboard" aria-label="Close dashboard" type="button">×</button></div></header>
+        <div class="tabs" aria-label="Dashboard sections"><button type="button" aria-pressed="true" data-page="pet">My Pet</button><button type="button" aria-pressed="false" data-page="room">Habitat</button><button type="button" aria-pressed="false" data-page="playroom">Playroom</button><button type="button" aria-pressed="false" data-page="settings">Settings</button></div>
+        <aside id="getting-started" class="guide" hidden><p id="guide-text"></p><button id="guide-action" type="button"></button></aside>
         <div class="page" data-panel="pet">
           <div class="portrait"><img id="pet" src="../assets/pets/cat/idle-0.png" alt="Orange tabby"></div>
-          <form id="adopt"><div class="fields">
+          <details id="profile" open><summary>Companion profile</summary><form id="adopt"><div class="fields">
             <label>Companion <select id="species"><option value="cat">Cat</option><option value="dog">Dog</option></select></label>
             <label>Name <input id="name" maxlength="24" placeholder="Pet name"></label>
             <label>Coat <select id="coat"><option>Original</option><option>Silver</option><option>Cocoa</option></select></label>
             <label>Personality <select id="personality"><option>Curious</option><option>Gentle</option><option>Playful</option></select></label>
             <label>Favorite activity <select id="favorite"><option value="Feed">Food</option><option value="Play">Play</option><option value="Talk">Chat</option><option value="Nap">Naps</option></select></label>
-          </div><button id="adopt-button" class="primary" type="submit">Welcome home</button></form>
+          </div><button id="adopt-button" class="primary" type="submit">Welcome home</button></form></details>
           <section id="care" hidden aria-labelledby="mood">
             <div class="care-heading"><h3 id="mood"></h3><span id="bond"></span></div>
+            <div class="care-cue"><p id="care-cue"></p><button id="care-next" class="primary" type="button" hidden></button></div>
             <div class="meters"><label>Fullness <meter id="fullness" min="0" max="100"></meter></label><label>Hydration <meter id="hydration" min="0" max="100"></meter></label><label>Fun <meter id="fun" min="0" max="100"></meter></label><label>Energy <meter id="energy" min="0" max="100"></meter></label></div>
             <p id="reply" role="status"></p>
-            <div class="actions"><button type="button" data-action="Feed">Feed</button><button type="button" data-action="Play">Play</button><button type="button" data-action="Talk">Talk</button><button type="button" data-action="Nap">Nap</button></div>
+            <div class="actions"><button type="button" data-action="Feed" title="Fills the food meter.">Feed</button><button type="button" data-action="Play" title="Raises fun and uses a little energy.">Play</button><button type="button" data-action="Talk" title="Hear a reply and build your bond.">Talk</button><button type="button" data-action="Nap" title="Rest to recover energy.">Nap</button></div>
             <details><summary>Bond journal</summary><ol id="journal"></ol></details>
           </section>
         </div>
         <div class="page" data-panel="room" hidden>
-          <h3>Desktop habitat</h3>
+          <h3>Desktop habitat</h3><p class="muted">Choose a virtual display above, then apply a corner preset or draw a custom space.</p>
           <div class="fields"><label>Corner preset <select id="corner"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option></select></label><label>Furniture <select id="furnishing"><option value="None">Empty habitat</option><option>Cushion</option><option value="ToyBasket">Toy basket</option><option value="ScratchingPost">Scratching post</option><option value="DogBed">Dog bed</option><option value="WindowPerch">Window perch</option></select></label></div>
-          <div class="actions"><button id="apply-preset" type="button">Apply preset</button><button id="draw-habitat" type="button">Draw habitat</button></div>
+          <div class="actions"><button id="apply-preset" type="button">Apply preset</button><button id="draw-habitat" type="button">Draw habitat</button><button id="undo-habitat" type="button" disabled>Undo habitat change</button></div>
+          <h3>Interactive habitat</h3>
+          <p>Start with a bed, cardboard box or bowl. Place up to eight objects and watch your pet use them.</p>
+          <button id="arrange-room" type="button" aria-pressed="false">Arrange on desktop</button>
+          <details id="room-editor"><summary>Add or remove furniture</summary><p class="muted">Choose an object and its position, then save. Select None to remove an object.</p>
+          <div id="room-items" class="room-fields"></div><button id="save-layout" type="button">Save room layout</button></details>
+          <p id="room-activity" role="status"></p>
+          <details><summary>Saved habitats</summary>
+          <div class="fields"><label>Habitat name <input id="habitat-name" maxlength="24"></label><label>Saved habitat <select id="saved-habitats"></select></label></div>
+          <div class="actions"><button id="save-room" type="button">Save habitat</button><button id="load-room" type="button">Use saved habitat</button></div>
+          </details>
+          <p id="habitat-feedback" role="status"></p>
+        </div>
+        <div class="page" data-panel="settings" hidden>
           <h3>Desktop settings</h3>
           <div class="fields"><label>Pet size <select id="size"><option value="1">Small</option><option value="2">Medium</option><option value="3">Large</option></select></label><label>Theme <select id="theme"><option value="Cozy">Cozy dark</option><option value="Dawn">Dawn light</option><option value="HighContrast">High contrast</option></select></label></div>
           <div class="toggles"><label><input id="topmost" type="checkbox"> Always on top</label><label><input id="click-through" type="checkbox"> Full click-through</label><label><input id="motion" type="checkbox"> Reduce pet motion</label></div>
+          <p class="muted">Click-through lets clicks reach the window behind your pet. Use this checkbox or the demo tray to restore interaction. Reduced motion controls PawPal’s own animations.</p>
           <div class="actions"><button id="visibility" type="button">Hide companion</button><button id="focus" type="button">Start 25-minute focus</button></div>
           <p id="focus-time" role="timer"></p>
-        </div>
-        <div class="page" data-panel="studio" hidden>
-          <h3>Pet Studio</h3><p class="muted">Share a coat, furniture, personality, and greeting with a PawPal Studio pack.</p>
-          <label>Custom greeting <input id="greeting" maxlength="100"></label>
-          <div class="actions"><button id="save-greeting" type="button" class="primary">Save greeting</button><label class="file-button">Import pack<input id="pack-file" type="file" accept=".json,application/json"></label><button id="export" type="button">Export pack</button></div>
-          <p id="studio-message" role="status"></p>
-        </div>
-        <div class="page" data-panel="life" hidden>
-          <h3>Companions</h3>
-          <div class="actions"><button id="switch-pet" type="button">Switch companion</button><button id="play-toy" type="button">Play with a toy</button></div>
+          <details><summary>Companions and memories</summary>
+          <div class="actions"><button id="switch-pet" type="button">Switch companion</button></div>
           <div class="toggles"><label><input id="share-pets" type="checkbox"> Share habitat</label><label><input id="gentle" type="checkbox"> Pause care while away</label></div>
           <label>Accessory <select id="accessory"><option>None</option><option>Bandana</option><option>Collar</option></select></label>
           <p id="unlocks" class="muted"></p>
           <label>New memory <input id="memory" maxlength="120"></label><button id="save-memory" type="button">Save memory</button>
           <ul id="scrapbook"></ul>
-          <h3>Quiet hours and reminders</h3>
+          </details>
+          <details><summary>Quiet hours, sounds and reminders</summary>
           <div class="toggles"><label><input id="quiet" type="checkbox"> Quiet hours</label><label><input id="quiet-hide" type="checkbox"> Hide during quiet hours</label><label><input id="bubble" type="checkbox"> Bubble reminders</label></div>
           <div class="fields"><label>Quiet starts <input id="quiet-start" type="time"></label><label>Quiet ends <input id="quiet-end" type="time"></label>
           <label>Reminder time <input id="reminder-time" type="time" value="18:00"></label><label>Reminder <select id="reminder-type"><option>Feed</option><option>Play</option><option>Check in</option></select></label></div>
           <button id="save-reminder" type="button">Add reminder</button><div id="reminders" class="actions"></div>
           <div class="toggles"><label><input id="sounds" type="checkbox"> Pet sounds</label><label>Volume <input id="volume" type="range" min="0" max="100"></label></div>
-          <h3>Saved habitats</h3>
-          <div class="fields"><label>Habitat name <input id="habitat-name" maxlength="24"></label><label>Saved habitat <select id="saved-habitats"></select></label></div>
-          <div class="actions"><button id="save-room" type="button">Save habitat</button><button id="load-room" type="button">Use saved habitat</button></div>
-          <h3>Interactive habitat</h3>
-          <p>Place up to eight objects. Drag them on the desktop with Arrange turned on, or use the position fields. Select None to remove an object.</p>
-          <button id="arrange-room" type="button" aria-pressed="false">Arrange on desktop</button>
-          <div id="room-items" class="room-fields"></div><button id="save-layout" type="button">Save room layout</button>
-          <p id="room-activity" role="status"></p>
-          <h3>Backups</h3><div class="actions"><button id="backup" type="button">Export full backup</button><label class="file-button">Restore backup<input id="restore" type="file" accept=".json,application/json"></label></div>
-          <p id="life-message" role="status"></p>
-        </div>
-        <div class="page" data-panel="playroom" hidden>
-          <h3>Play with your pet</h3>
-          <label>Activity <select id="game"><option value="puzzle">Treat puzzle</option><option value="hide">Hide and seek</option><option value="course">Obstacle course</option><option value="trick">Trick training</option><option value="clicker">Clicker training</option><option value="teamwork">Teamwork</option></select></label>
-          <div class="actions"><button id="play-start" type="button">Start round</button><button id="groom" type="button">Brush pet</button><button id="break" type="button">Pet break</button><button id="blanket" type="button">Tuck under blanket</button></div>
-          <p id="game-clue" aria-live="polite"></p><div id="game-moves" class="actions"></div><p id="play-wins"></p>
-          <h3>Toy workshop</h3>
-          <div class="fields">
-            <label>Shape <select id="toy-shape"><option>Ball</option><option>Yarn</option><option>Feather</option></select></label>
-            <label>Motion <select id="toy-toyMotion"><option>Roll</option><option>Bounce</option><option>Flutter</option></select></label>
-            <label>Style <select id="toy-style"><option>Chase</option><option>Tease</option><option>Short bursts</option></select></label>
-            <label>Color <select id="toy-color"><option>Original</option><option>Lavender</option><option>Mint</option><option>Amber</option></select></label>
-          </div>
-          <label>Throw position <input id="toy-distance" type="range" min="0" max="100" value="65"></label>
-          <button id="keyboard-toy" type="button">Throw toy</button>
-          <h3>Keepsakes</h3><p id="treasures"></p>
-          <div class="fields"><label>Open letter on <input id="letter-date" type="date"></label><label>Letter <input id="letter-text" maxlength="160"></label></div>
-          <button id="letter-save" type="button">Save letter</button><p id="dated-letter"></p>
-          <label>Recap period <select id="recap-period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label><p id="recap-summary"></p>
-          <div class="actions"><button id="photo" type="button">Save pet portrait</button><button id="sticker" type="button">Save GIF sticker</button><button id="blueprint-export" type="button">Export room blueprint</button><label class="file-button">Import room blueprint<input id="blueprint-import" type="file" accept=".json,application/json"></label></div>
+          </details>
+          <details><summary>Pet Studio</summary>
+          <p class="muted">Share a coat, furniture, personality, and greeting with a PawPal Studio pack.</p>
+          <label>Custom greeting <input id="greeting" maxlength="100"></label>
+          <div class="actions"><button id="save-greeting" type="button" class="primary">Save greeting</button><label class="file-button">Import pack<input id="pack-file" type="file" accept=".json,application/json"></label><button id="export" type="button">Export pack</button></div>
+          <p id="studio-message" role="status"></p>
+          </details>
+          <details><summary>Backups</summary>
+          <div class="actions"><button id="backup" type="button">Export full backup</button><label class="file-button">Restore backup<input id="restore" type="file" accept=".json,application/json"></label></div>
+          </details>
           <details>
             <summary>Simulated Windows integrations</summary>
             <div class="toggles"><label><input id="simulate-shortcuts" type="checkbox"> Demo shortcuts (Alt+Shift+P, O, I)</label>
@@ -125,6 +114,27 @@
               <label><input id="pretend-battery" type="checkbox"> Simulate battery power</label></div>
             <label>When demo Notes is open <select id="simulate-notes"><option>None</option><option>Hide</option><option>Still</option><option>Mute</option><option>Alternate habitat</option></select></label>
           </details>
+          <p id="life-message" role="status"></p>
+        </div>
+        <div class="page" data-panel="playroom" hidden>
+          <h3>Play together</h3><p class="muted">Start with the treat puzzle or throw a toy for your pet to chase.</p>
+          <label>Activity <select id="game"><option value="puzzle">Treat puzzle</option><option value="hide">Hide and seek</option><option value="course">Obstacle course</option><option value="trick">Trick training</option><option value="clicker">Clicker training</option><option value="teamwork">Teamwork</option></select></label>
+          <div class="actions"><button id="play-start" type="button">Start round</button><button id="play-toy" type="button">Throw a toy</button><button id="groom" type="button">Brush pet</button><button id="break" type="button">Pet break</button><button id="blanket" type="button">Tuck under blanket</button></div>
+          <p id="game-clue" aria-live="polite"></p><div id="game-moves" class="actions"></div><p id="play-wins"></p>
+          <details><summary>Toy workshop</summary>
+          <div class="fields">
+            <label>Shape <select id="toy-shape"><option>Ball</option><option>Yarn</option><option>Feather</option></select></label>
+            <label>Motion <select id="toy-toyMotion"><option>Roll</option><option>Bounce</option><option>Flutter</option></select></label>
+            <label>Style <select id="toy-style"><option>Chase</option><option>Tease</option><option>Short bursts</option></select></label>
+            <label>Color <select id="toy-color"><option>Original</option><option>Lavender</option><option>Mint</option><option>Amber</option></select></label>
+          </div>
+          <label>Throw position <input id="toy-distance" type="range" min="0" max="100" value="65"></label>
+          <button id="keyboard-toy" type="button">Throw toy</button></details>
+          <details><summary>Keepsakes</summary><p id="treasures"></p>
+          <div class="fields"><label>Open letter on <input id="letter-date" type="date"></label><label>Letter <input id="letter-text" maxlength="160"></label></div>
+          <button id="letter-save" type="button">Save letter</button><p id="dated-letter"></p>
+          <label>Recap period <select id="recap-period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label><p id="recap-summary"></p>
+          <div class="actions"><button id="photo" type="button">Save pet portrait</button><button id="sticker" type="button">Save GIF sticker</button><button id="blueprint-export" type="button">Export room blueprint</button><label class="file-button">Import room blueprint<input id="blueprint-import" type="file" accept=".json,application/json"></label></div></details>
           <p id="playroom-message" role="status"></p>
         </div>
       </section>

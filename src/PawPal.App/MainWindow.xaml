@@ -5,11 +5,41 @@
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="ShowWhenTrue"/>
+        <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="{DynamicResource Quiet}"/>
+            <Setter Property="Background" Value="{DynamicResource Panel}"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="HeaderBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource Stroke}" BorderThickness="1" CornerRadius="7"
+                                Margin="0,0,6,6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="HeaderBorder" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="HeaderBorder" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="HeaderBorder" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
     <DockPanel>
         <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Stroke}" BorderThickness="0,0,0,1"
                 Background="{DynamicResource Panel}" Padding="26,16">
             <DockPanel>
+                <Button DockPanel.Dock="Right" Content="?" AutomationProperties.Name="Toggle getting-started tips"
+                        AutomationProperties.AutomationId="GuideToggle" Click="ToggleGuide" Margin="12,0,0,0"/>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding VisibilityLabel}" Foreground="{DynamicResource Mint}"
                            HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 <StackPanel>
@@ -28,14 +58,23 @@
                            AutomationProperties.LiveSetting="Polite"/>
             </DockPanel>
         </Border>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Grid Margin="26,24,26,24">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.02*"/>
-                    <ColumnDefinition Width="20"/>
-                    <ColumnDefinition Width="1*"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel>
+        <Border x:Name="Guide" DockPanel.Dock="Top" Padding="26,8" Background="{DynamicResource Panel}">
+            <DockPanel>
+                <Button x:Name="GuideAction" DockPanel.Dock="Right" Click="NextGuide" Margin="8,0,0,0"/>
+                <TextBlock x:Name="GuideText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
+        <TabControl x:Name="DashboardTabs" Background="Transparent" BorderBrush="{DynamicResource Stroke}" Margin="16,10"
+                    SelectionChanged="DashboardTabChanged">
+            <TabItem x:Name="MyPetTab" Header="My Pet" AutomationProperties.AutomationId="MyPetTab">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="24,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1*"/>
+                                <ColumnDefinition Width="18"/>
+                                <ColumnDefinition Width="1*"/>
+                            </Grid.ColumnDefinitions>
                     <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Stroke}"
                             BorderThickness="1" CornerRadius="16" ClipToBounds="True">
                         <StackPanel>
@@ -60,10 +99,10 @@
                                        RenderOptions.BitmapScalingMode="NearestNeighbor"
                                        AutomationProperties.Name="Preview of the selected companion"/>
                             </Grid>
-                            <StackPanel Margin="18">
-                                <TextBlock Text="{Binding CompanionHeading}" FontSize="24"
-                                           FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold"
-                                           TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding CompanionHeading}" Margin="18,12,18,8" Style="{StaticResource Section}" TextWrapping="Wrap"/>
+                            <Expander x:Name="CompanionProfile" Header="Companion profile" Margin="18,0,18,14" Foreground="{DynamicResource Quiet}"
+                                      AutomationProperties.AutomationId="CompanionProfile">
+                                <StackPanel Margin="0,8,0,0">
                                 <TextBlock Text="{Binding CompanionHint}" Style="{StaticResource Secondary}"
                                            Margin="0,3,0,14"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
@@ -97,31 +136,48 @@
                                 </ComboBox>
                                 <Button Content="{Binding CompanionAction}" AutomationProperties.AutomationId="ApplyCompanion" Click="ApplyCompanion"
                                         Style="{StaticResource Primary}" Margin="0,12,0,0" HorizontalAlignment="Left"/>
-                            </StackPanel>
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
                     </Border>
-                    <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1"
-                            CornerRadius="16" Margin="0,12,0,0" Padding="18"
+                    <Border Grid.Column="2" VerticalAlignment="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1"
+                            CornerRadius="16" Padding="18"
                             Visibility="{Binding HasCompanion, Converter={StaticResource ShowWhenTrue}}">
                         <StackPanel>
                             <TextBlock Text="{Binding MoodLabel}" Style="{StaticResource Section}"/>
-                            <TextBlock Text="{Binding CareMeters}" Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding CareCue}" Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,4,0,6"/>
+                            <Button Content="{Binding CareCueAction}" Tag="{Binding CareCueCommand}" Click="CareSelected"
+                                    Visibility="{Binding HasCareCueAction, Converter={StaticResource ShowWhenTrue}}"
+                                    Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,0,0,8"/>
                             <TextBlock Text="{Binding Dialogue}" Margin="0,8,0,8" TextWrapping="Wrap"
                                        AutomationProperties.LiveSetting="Polite"/>
                             <WrapPanel>
-                                <Button Content="_Feed" Tag="Feed" AutomationProperties.AutomationId="CareFeed" Click="CareSelected" Margin="0,0,6,6"/>
-                                <Button Content="_Play" Tag="Play" AutomationProperties.AutomationId="CarePlay" Click="CareSelected" Margin="0,0,6,6"/>
-                                <Button Content="_Talk" Tag="Talk" AutomationProperties.AutomationId="CareTalk" Click="CareSelected" Margin="0,0,6,6"/>
-                                <Button Content="_Nap" Tag="Nap" AutomationProperties.AutomationId="CareNap" Click="CareSelected" Margin="0,0,0,6"/>
+                                <Button Content="_Feed" Tag="Feed" ToolTip="Fills the food meter." AutomationProperties.AutomationId="CareFeed" Click="CareSelected" Margin="0,0,6,6"/>
+                                <Button Content="_Play" Tag="Play" ToolTip="Raises fun and uses a little energy." AutomationProperties.AutomationId="CarePlay" Click="CareSelected" Margin="0,0,6,6"/>
+                                <Button Content="_Talk" Tag="Talk" ToolTip="Hear a reply and build your bond." AutomationProperties.AutomationId="CareTalk" Click="CareSelected" Margin="0,0,6,6"/>
+                                <Button Content="_Nap" Tag="Nap" ToolTip="Rest to recover energy." AutomationProperties.AutomationId="CareNap" Click="CareSelected" Margin="0,0,0,6"/>
                             </WrapPanel>
-                            <TextBlock Text="{Binding BondLabel}" Margin="0,8,0,2" Style="{StaticResource Section}"/>
-                            <TextBlock Text="{Binding Journal}" Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                            <ProgressBar Value="{Binding Fullness, Mode=OneWay}" Maximum="100" Height="7" Margin="0,10,0,0"
+                                         Foreground="{DynamicResource Mint}" AutomationProperties.Name="Food meter"/>
+                            <TextBlock Text="{Binding CareMeters}" Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       AutomationProperties.AutomationId="CareMeters"/>
+                            <Expander Header="Bond journal" Foreground="{DynamicResource Quiet}" Margin="0,12,0,0">
+                                <StackPanel Margin="0,6,0,0">
+                                    <TextBlock Text="{Binding BondLabel}" Style="{StaticResource Section}"/>
+                                    <TextBlock Text="{Binding Journal}" Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
                     </Border>
-                </StackPanel>
-                <StackPanel Grid.Column="2">
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem x:Name="HabitatTab" Header="Habitat" AutomationProperties.AutomationId="HabitatTab">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="24,16">
                     <TextBlock Text="Desktop habitat" Style="{StaticResource Section}"/>
-                    <TextBlock Text="Choose the screen and give your pet a place to wander." Style="{StaticResource Secondary}"/>
+                    <TextBlock Text="Choose a display and apply a preset, or draw an area to move and resize the habitat." Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
                     <Label Target="{Binding ElementName=MonitorChoice}" Content="_Display" Padding="0,12,0,4"
                            Foreground="{DynamicResource Quiet}"/>
                     <ComboBox x:Name="MonitorChoice" ItemsSource="{Binding Monitors}" DisplayMemberPath="Label"
@@ -137,6 +193,8 @@
                     <WrapPanel Margin="0,12,0,0">
                         <Button Content="Apply _preset" AutomationProperties.AutomationId="ApplyPreset" Click="ApplyPreset" Margin="0,0,8,8"/>
                         <Button Content="_Draw habitat" AutomationProperties.AutomationId="EditHabitat" Click="EditHabitat" Margin="0,0,0,8"/>
+                        <Button x:Name="UndoHabitatButton" Content="_Undo habitat change" AutomationProperties.AutomationId="UndoHabitat"
+                                IsEnabled="False" Click="UndoHabitat" Margin="8,0,0,8"/>
                     </WrapPanel>
                     <Label Target="{Binding ElementName=FurnitureChoice}" Content="Habitat _furniture" Padding="0,0,0,4"
                            Foreground="{DynamicResource Quiet}"/>
@@ -149,20 +207,27 @@
                         <ComboBoxItem Content="Window perch"/>
                     </ComboBox>
                     <TextBlock Text="{Binding HabitatLabel}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
-                    <Border Height="1" Background="{DynamicResource Stroke}" Margin="0,4,0,14"/>
-                    <Button Content="_Playroom…" AutomationProperties.AutomationId="Playroom" Click="OpenPlayroom" HorizontalAlignment="Left"/>
-                    <Button Content="Companions, routines and backups…" AutomationProperties.AutomationId="CompanionSettings" Click="OpenCompanionSettings" HorizontalAlignment="Left" Margin="0,6,0,10"/>
-                    <Expander Header="Pet Studio" Foreground="{DynamicResource Quiet}" Margin="0,0,0,12">
-                        <StackPanel Margin="0,6,0,4">
-                            <Label Target="{Binding ElementName=StudioGreeting}" Content="Custom _greeting" Padding="0,0,0,4"
-                                   Foreground="{DynamicResource Quiet}"/>
-                            <TextBox x:Name="StudioGreeting" MaxLength="100"/>
-                            <WrapPanel Margin="0,8,0,0">
-                                <Button Content="_Import pack" Click="ImportPack" Margin="0,0,8,6"/>
-                                <Button Content="_Export pack" Click="ExportPack" Margin="0,0,0,6"/>
-                            </WrapPanel>
-                        </StackPanel>
-                    </Expander>
+                    <TextBlock Text="Interactive furniture" Style="{StaticResource Section}" Margin="0,12,0,4"/>
+                    <TextBlock Text="Start with a bed, cardboard box or bowl. Place up to eight objects and watch your pet use them." Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                    <Button Content="_Arrange furniture…" AutomationProperties.AutomationId="ArrangeFurniture" Click="ArrangeFurniture" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem x:Name="PlayroomTab" Header="Playroom" AutomationProperties.AutomationId="PlayroomTab">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="24,16">
+                    <TextBlock Text="Play together" Style="{StaticResource Section}"/>
+                    <TextBlock Text="Throw a toy to get started. Open the full Playroom for games, grooming, portraits, and stickers." Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                    <WrapPanel>
+                        <Button Content="_Throw a toy" Click="ThrowToy" IsEnabled="{Binding HasCompanion}" Margin="0,0,8,6"/>
+                        <Button Content="_Open Playroom…" AutomationProperties.AutomationId="Playroom" Click="OpenPlayroom" Margin="0,0,0,6"/>
+                    </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem x:Name="SettingsTab" Header="Settings" AutomationProperties.AutomationId="SettingsTab">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="24,16">
                     <TextBlock Text="Desktop settings" Style="{StaticResource Section}"/>
                     <WrapPanel Margin="0,6,0,8">
                         <Button Content="{Binding FocusAction}" Click="ToggleFocus" Margin="0,0,8,4"/>
@@ -185,13 +250,28 @@
                     <StackPanel Margin="0,8,0,0">
                         <CheckBox x:Name="TopChoice" Content="_Always on top" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
                         <CheckBox x:Name="MotionChoice" AutomationProperties.AutomationId="MotionChoice" Content="_Reduce pet motion" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
-                        <TextBlock Text="Controls PawPal’s pet and preview animations." Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Controls PawPal’s pet and preview animations independently of Windows Animation effects." Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
                         <CheckBox x:Name="ThroughChoice" AutomationProperties.AutomationId="ThroughChoice" Content="Full _click-through" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
-                        <TextBlock Text="Use the PawPal tray menu to restore interaction." Style="{StaticResource Secondary}"
-                                   Margin="0,1,0,0"/>
+                        <TextBlock Text="Clicks go to the app behind your pet. Use this checkbox or the PawPal tray menu to restore interaction." Style="{StaticResource Secondary}"
+                                   Margin="0,1,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
-                </StackPanel>
-            </Grid>
-        </ScrollViewer>
+                    <Button Content="Windows _startup and shortcuts…" AutomationProperties.AutomationId="WindowsSettings"
+                            Click="OpenWindowsSettings" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                    <Button Content="Companions, routines and backups…" AutomationProperties.AutomationId="CompanionSettings" Click="OpenCompanionSettings" HorizontalAlignment="Left" Margin="0,6,0,10"/>
+                    <Expander Header="Pet Studio" Foreground="{DynamicResource Quiet}" Margin="0,0,0,12">
+                        <StackPanel Margin="0,6,0,4">
+                            <Label Target="{Binding ElementName=StudioGreeting}" Content="Custom _greeting" Padding="0,0,0,4"
+                                   Foreground="{DynamicResource Quiet}"/>
+                            <TextBox x:Name="StudioGreeting" MaxLength="100"/>
+                            <WrapPanel Margin="0,8,0,0">
+                                <Button Content="_Import pack" Click="ImportPack" Margin="0,0,8,6"/>
+                                <Button Content="_Export pack" Click="ExportPack" Margin="0,0,0,6"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Expander>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
     </DockPanel>
 </Window>
