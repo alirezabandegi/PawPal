@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using PawPal.Core;
 using PawPal.Windows;
 
@@ -52,9 +53,19 @@ internal partial class HabitatEditor : Window
 
     private void EditorLoaded(object sender, RoutedEventArgs e)
     {
-        DesktopWindows.Place(this, monitor.WorkArea);
-        Surface.Focus();
-        Draw();
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!IsVisible)
+                return;
+
+            // WPF lays out the editor in device-independent units after its HWND moves to the target display.
+            var dpi = VisualTreeHelper.GetDpi(this);
+            Width = monitor.WorkArea.Width / dpi.DpiScaleX;
+            Height = monitor.WorkArea.Height / dpi.DpiScaleY;
+            DesktopWindows.Place(this, monitor.WorkArea);
+            Surface.Focus();
+            Draw();
+        }, DispatcherPriority.Loaded);
     }
 
     private void Draw()

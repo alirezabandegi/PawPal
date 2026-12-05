@@ -52,7 +52,14 @@ internal static class DisplayMatrix
                     Invoke(dashboard, "EditHabitat");
                     var editor = Window(process, "Choose a desktop habitat");
                     nint handle = editor.Current.NativeWindowHandle;
-                    Wait(() => Desktop.Bounds(handle) == workArea, $"editor covering {label} work area");
+                    try
+                    {
+                        Wait(() => Desktop.Bounds(handle) == workArea, $"editor covering {label} work area");
+                    }
+                    catch (InvalidOperationException error)
+                    {
+                        throw new InvalidOperationException($"Editor on {label}: expected {workArea}, got {Desktop.Bounds(handle)} at {GetDpiForWindow(handle)} DPI.", error);
+                    }
                     uint dpi = GetDpiForWindow(handle);
                     Require(dpi > 0, $"DPI unavailable for {label}.");
                     readings[label] = dpi;

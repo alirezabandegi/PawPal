@@ -36,14 +36,14 @@ The RC.3 portable ZIP matched its SHA-256 checksum and its dashboard launched in
 
 The desktop source was reconstructed from the RC.3 portable assemblies and the RC.2 checkout. RC.4 opens Playroom when registry access is denied and disables the Windows startup controls in that case. The `--data-dir` option allows an explicit writable save folder for a restricted Windows session.
 
-All 47 foundation tests passed on Windows. On native Windows 11 x64, the dashboard and Playroom opened, a pet and its room layout saved to an alternate folder and survived restart, and click-through and PawPal's reduced-motion preference operated at the current Windows animation setting. This session detected one display and denied changing Windows Animation effects. The native mixed-DPI test remains pending.
+All 47 foundation tests passed on Windows. On native Windows 11 x64, the dashboard and Playroom opened, a pet and its room layout saved to an alternate folder and survived restart, and click-through and PawPal's reduced-motion preference operated at the current Windows animation setting. This session detected one display and denied changing Windows Animation effects. Mixed-DPI validation was completed for the stable candidate below.
 
 The RC.4 prerelease workflow passed the Windows desktop smoke test, installer upgrade, offline launch, and uninstall data preservation before publishing. [Release validation](https://github.com/alirezabandegi/PawPal/actions/runs/47411876042)
 
 ## Stable candidate on two displays
 
-The self-contained Windows x64 v1.0.0 candidate passed all 47 foundation tests and the pinned dependency audit. The portable ZIP tested locally had SHA-256 `bc063e2d71cb496dcbd799169fc4bdffb61b60b92af600ab3c898a4e66432c07`.
+The self-contained Windows x64 v1.0.0 candidate passed all 47 foundation tests and the pinned dependency audit. The rebuilt portable ZIP was verified against its SHA-256 checksum.
 
 The native Windows 11 x64 desktop reported a 3840 × 1080 primary display and a 1920 × 1080 secondary display to its left. Both reported 96 DPI. Both pets passed the editor, sprite sizes, movement bounds, reduced motion, click-through, and destination restore checks across those displays. Release media will be captured in the disposable GitHub runner.
 
-Repeat the native display matrix with two different scale settings before publishing the stable release.
+The mixed-scaling run reproduced a habitat editor overflow at 125% on the left display. The editor now converts the target work area from physical pixels to WPF units after Windows places the window on the target display. The native regression passed for both pets on the primary display at 100% (96 DPI) and the left display at 125% (120 DPI), including editor coverage and saving, all three pet sizes, click-through, reduced motion, and destination restore after restart.
