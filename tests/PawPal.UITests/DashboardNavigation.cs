@@ -10,7 +10,7 @@ internal static class DashboardNavigation
         string? tab = target switch
         {
             "CatChoice" or "DogChoice" or "CompanionName" or "ApplyCompanion"
-                or "CareFeed" or "CarePlay" or "MyPetTab" => "MyPetTab",
+                or "ArtStyleChoice" or "CareFeed" or "CarePlay" or "MyPetTab" => "MyPetTab",
             "Habitat display" or "ApplyPreset" or "EditHabitat" or "UndoHabitat"
                 or "ArrangeFurniture" => "HabitatTab",
             "SizeChoice" or "MotionChoice" or "ThroughChoice" or "CompanionSettings" or "WindowsSettings" => "SettingsTab",

@@ -57,3 +57,9 @@ The Windows app and browser demo now organize controls under My Pet, Habitat, Pl
 All 47 foundation tests passed. The hosted Windows x64 release workflow passed desktop smoke checks, the installer upgrade from v1.0.0, offline launch, and uninstall data preservation. The installer, portable ZIP, and standalone HTML are published with SHA-256 checksums. [Release validation](https://github.com/alirezabandegi/PawPal/actions/runs/47495706964) · [Windows preview](https://github.com/alirezabandegi/PawPal/releases/tag/v1.1.0-preview.1)
 
 Offline browser checks passed for guided adoption, feeding feedback, habitat undo, click-through and tray recovery, furniture placement and autonomous use, games, backup and restore, and a narrow viewport. The deployed page and downloadable HTML match the verified bundle. The Windows preview still needs a hands-on check across two differently scaled displays before a stable release. [Live demo](https://alirezabandegi.github.io/PawPal/)
+
+## Selectable companion art styles
+
+Classic Pixel is the default in Windows and the browser demo. Five original styles provide full cat and dog animation sets and matching habitat art. The picker stores the user's choice locally. It leaves the companion, care history, layout, and dashboard theme in place. The same bundled PNG artwork supplies both versions. The artwork can be regenerated with `python scripts/draw-styles.py` using Pillow 13.0.0.
+
+The Windows solution built cleanly and all 47 foundation tests passed locally. The offline browser walkthrough exercised every style, all three preview poses, living habitat furniture, persistent saves, cat and dog profiles, portrait and sticker exports, reduced motion, and a narrow viewport. The Windows preview workflow also checks the style picker from the desktop app before packaging for release. A hands-on mixed-DPI review is still needed before promoting to stable.

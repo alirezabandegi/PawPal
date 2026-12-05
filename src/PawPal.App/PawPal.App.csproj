@@ -16,6 +16,7 @@
     <ProjectReference Include="../PawPal.Windows/PawPal.Windows.csproj" />
     <ProjectReference Include="../PawPal.Infrastructure/PawPal.Infrastructure.csproj" />
     <Resource Include="../../assets/pets/**/*.png" Link="Art/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Resource Include="../../assets/styles/*.zip" Link="Art/Styles/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../assets/branding/pawpal.ico" LogicalName="pawpal.ico" />
   </ItemGroup>
 </Project>

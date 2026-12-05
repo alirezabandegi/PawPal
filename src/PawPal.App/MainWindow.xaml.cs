@@ -37,7 +37,7 @@ internal partial class MainWindow : Window
         InitializeComponent();
         DataContext = model;
         UpdatePreferences(resetForm: true);
-        model.ShowPreview(Sprites.Get(DraftSpecies, coat: DraftCoat));
+        model.ShowPreview(Sprites.Get(DraftSpecies, coat: DraftCoat, style: session.Settings.PetStyle));
         Icon = session.Icon.ToBitmapSource();
         CompanionProfile.IsExpanded = !model.HasCompanion;
     }
@@ -60,6 +60,7 @@ internal partial class MainWindow : Window
             studioFurniture = null;
         }
         FurnitureChoice.SelectedIndex = (int)(studioFurniture ?? settings.Furniture);
+        ArtStyleChoice.SelectedIndex = (int)settings.PetStyle;
         SizeChoice.SelectedIndex = settings.SpriteScale - 1;
         ThemeChoice.SelectedIndex = (int)settings.Theme;
         MotionChoice.IsChecked = settings.ReducedMotion;
@@ -85,7 +86,7 @@ internal partial class MainWindow : Window
         {
             var pose = DateTimeOffset.UtcNow < reactionUntil ? previewActivity : Activity.Idle;
             int frame = animation.Advance(pose, elapsed, session.Settings.ReducedMotion);
-            model.ShowPreview(Sprites.Get(DraftSpecies, pose, frame, DraftCoat));
+            model.ShowPreview(Sprites.Get(DraftSpecies, pose, frame, DraftCoat, session.Settings.PetStyle));
         }
     }
 
@@ -116,7 +117,7 @@ internal partial class MainWindow : Window
             StudioGreeting.Text = saved?.Greeting ?? "";
             syncing = false;
         }
-        model.ShowPreview(Sprites.Get(DraftSpecies, coat: DraftCoat));
+        model.ShowPreview(Sprites.Get(DraftSpecies, coat: DraftCoat, style: session.Settings.PetStyle));
     }
 
     private void ApplyCompanion(object sender, RoutedEventArgs e)
@@ -192,6 +193,23 @@ internal partial class MainWindow : Window
         catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
         {
             model.ShowStatus("PawPal could not save the Studio pack. Check the file path and greeting.");
+        }
+    }
+
+    private void ChangeArtStyle(object sender, SelectionChangedEventArgs e)
+    {
+        if (syncing || ArtStyleChoice.SelectedItem is not ComboBoxItem item)
+            return;
+        session.Apply(session.Settings with { PetStyle = (PetStyle)ArtStyleChoice.SelectedIndex },
+            $"{item.Content} applied to your pet and habitat.");
+    }
+
+    private void PreviewPose(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string action } && Enum.TryParse<Activity>(action, out var pose))
+        {
+            previewActivity = pose;
+            reactionUntil = DateTimeOffset.UtcNow.AddSeconds(3);
         }
     }
 

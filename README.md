@@ -32,6 +32,10 @@ The desktop captures and GIFs below show v0.1.0 Foundation.
 
 [About these Windows captures](docs/media/v0.1.0/README.md)
 
+## Choose your pet’s look
+
+Classic Pixel is the default. In **My Pet**, preview walking, eating, or sleeping in Cozy Storybook, Desk Doodle, Paper Cutout, Retro LCD, or Soft 3D. The chosen style applies to both pets and their habitat furniture. You can switch at any time and keep your care progress and layout. The dashboard theme can be set independently in **Settings**.
+
 ## Give your companion a place to wander
 
 After choosing a pet and naming them, use a corner preset or draw a custom space over your desktop. The pet walks along the bottom of its habitat. The selection border disappears when you save.
@@ -72,6 +76,7 @@ In **Playroom**, try the mini-games, customize toys, and export a PNG portrait o
 | v1.0.0-rc.4 | Playroom and interactive habitats |
 | v1.0.0 | Stable public release |
 | v1.1.0-preview.1 | Guided setup, four-tab dashboard, clearer feedback, and habitat undo |
+| v1.1.0-preview.2 | Six selectable companion and habitat art styles |
 
 See the [roadmap](ROADMAP.md) for what each milestone covers.
 

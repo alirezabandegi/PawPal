@@ -130,7 +130,7 @@ internal sealed class PlayroomWindow : Window
                 {
                     round = new PlayroomRound(playroomGame, Random.Shared);
                     timing.Restart();
-                    scene.Source = Sprites.Get(session.Settings.Species, Activity.Idle, 0, session.Settings.Coat);
+                    scene.Source = Sprites.Get(session.Settings.Species, Activity.Idle, 0, session.Settings.Coat, session.Settings.PetStyle);
                     gameTimer?.Stop();
                     if (playroomGame == PlayroomGame.ClickerTraining)
                     {
@@ -145,7 +145,7 @@ internal sealed class PlayroomWindow : Window
                             {
                                 long elapsedMilliseconds = timing.ElapsedMilliseconds;
                                 bool flag = elapsedMilliseconds >= 850 && elapsedMilliseconds <= 1850;
-                                scene.Source = Sprites.Get(session.Settings.Species, flag ? Activity.Trick : Activity.Idle, 0, session.Settings.Coat);
+                                scene.Source = Sprites.Get(session.Settings.Species, flag ? Activity.Trick : Activity.Idle, 0, session.Settings.Coat, session.Settings.PetStyle);
                                 prompt.Text = $"{(flag ? "Click now" : "Wait for the pose")} · {round.Step}/3";
                                 if (timing.ElapsedMilliseconds > 2400)
                                 {
@@ -218,7 +218,7 @@ internal sealed class PlayroomWindow : Window
                 if (previous != num3)
                 {
                     previous = num3;
-                    scene.Source = Sprites.Get(session.Settings.Species, (num3 % 2 == 0) ? Activity.Greet : Activity.Yawn, 0, session.Settings.Coat);
+                    scene.Source = Sprites.Get(session.Settings.Species, (num3 % 2 == 0) ? Activity.Greet : Activity.Yawn, 0, session.Settings.Coat, session.Settings.PetStyle);
                 }
                 if (num2 == 0)
                 {
@@ -233,7 +233,7 @@ internal sealed class PlayroomWindow : Window
             {
                 bool flag = round.TryMove(move);
                 Activity activity = (flag ? Activity.Trick : Activity.Nudge);
-                scene.Source = Sprites.Get(session.Settings.Species, activity, 0, session.Settings.Coat);
+                scene.Source = Sprites.Get(session.Settings.Species, activity, 0, session.Settings.Coat, session.Settings.PetStyle);
                 session.Respond(activity, flag ? "Good move." : "Try that cue again.");
                 Refresh();
             }
@@ -455,13 +455,13 @@ internal sealed class PlayroomWindow : Window
                     {
                         drawingContext.DrawRectangle(new SolidColorBrush(Overlay.ColorFor(backdrop)), null, new Rect(0.0, 0.0, num, num2));
                     }
-                    drawingContext.DrawImage(Sprites.Get(settings.Species, pose, i, settings.Coat), gif ? new Rect(0.0, 0.0, 144.0, 144.0) : new Rect(32.0, 38.0, 144.0, 144.0));
+                    drawingContext.DrawImage(Sprites.Get(settings.Species, pose, i, settings.Coat, settings.PetStyle), gif ? new Rect(0.0, 0.0, 144.0, 144.0) : new Rect(32.0, 38.0, 144.0, 144.0));
                     if (!gif)
                     {
                         PetProfile? otherPet = settings.OtherPet;
                         if (otherPet is not null)
                         {
-                            drawingContext.DrawImage(Sprites.Get(otherPet.Species, pose, i, otherPet.Coat), new Rect(235.0, 38.0, 144.0, 144.0));
+                            drawingContext.DrawImage(Sprites.Get(otherPet.Species, pose, i, otherPet.Coat, settings.PetStyle), new Rect(235.0, 38.0, 144.0, 144.0));
                         }
                     }
                     if (recap)

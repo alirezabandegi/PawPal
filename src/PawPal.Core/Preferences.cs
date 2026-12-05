@@ -9,6 +9,9 @@ public enum Species { Cat, Dog }
 [JsonConverter(typeof(JsonStringEnumConverter<Theme>))]
 public enum Theme { Cozy, Dawn, HighContrast }
 
+[JsonConverter(typeof(JsonStringEnumConverter<PetStyle>))]
+public enum PetStyle { ClassicPixel, CozyStorybook, DeskDoodle, PaperCutout, RetroLcd, Soft3D }
+
 public sealed record Preferences
 {
     public const int CurrentSchema = 1;
@@ -23,6 +26,7 @@ public sealed record Preferences
     public bool AlwaysOnTop { get; init; } = true;
     public bool ClickThrough { get; init; }
     public bool ReducedMotion { get; init; }
+    public PetStyle PetStyle { get; init; }
     public Theme Theme { get; init; }
     public Coat Coat { get; init; }
     public HabitatItem Furniture { get; init; }
@@ -48,7 +52,7 @@ public sealed record Preferences
     public bool ReminderBubble { get; init; }
 
     public bool IsValid() =>
-        Schema == CurrentSchema && Enum.IsDefined(Species) && Enum.IsDefined(Theme) && Enum.IsDefined(Coat) && Enum.IsDefined(Furniture)
+        Schema == CurrentSchema && Enum.IsDefined(Species) && Enum.IsDefined(PetStyle) && Enum.IsDefined(Theme) && Enum.IsDefined(Coat) && Enum.IsDefined(Furniture)
         && StudioPack.IsGreeting(Greeting) && Care is not null && Care.IsValid()
         && Name is not null && Name.Length <= MaxNameLength && !Name.Any(char.IsControl)
         && Monitor is not null && Monitor.Length <= 128 && SpriteScale is >= 1 and <= 3
@@ -69,10 +73,10 @@ public sealed record Preferences
         SharedHabitat, GentleCare, QuietHours, QuietHide, QuietStart, QuietEnd, Volume, Sounds, ReminderBubble);
 
     public bool Equals(Preferences? other) => ReferenceEquals(this, other) || other is not null
-        && HideGettingStartedTips == other.HideGettingStartedTips && Automation == other.Automation && ValueFields.Equals(other.ValueFields) && SaveValues.Equal(Reminders, other.Reminders)
+        && PetStyle == other.PetStyle && HideGettingStartedTips == other.HideGettingStartedTips && Automation == other.Automation && ValueFields.Equals(other.ValueFields) && SaveValues.Equal(Reminders, other.Reminders)
         && SaveValues.Equal(Habitats, other.Habitats) && SaveValues.Equal(Room, other.Room);
 
-    public override int GetHashCode() => HashCode.Combine(ValueFields, Automation, HideGettingStartedTips, SaveValues.Hash(Reminders),
+    public override int GetHashCode() => HashCode.Combine(ValueFields, PetStyle, Automation, HideGettingStartedTips, SaveValues.Hash(Reminders),
         SaveValues.Hash(Habitats), SaveValues.Hash(Room));
 
     internal static bool ValidRegion(PixelRect region) =>

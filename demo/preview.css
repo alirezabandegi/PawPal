@@ -83,3 +83,10 @@ details,footer{font-size:.82rem}footer{margin-top:22px}.file-button{position:rel
 #profile form{padding:8px 0 0}
 details>summary{cursor:pointer}
 details[open]>summary{margin-bottom:8px}
+
+.style-controls{padding:0 0 6px}
+.style-controls .actions button{font-size:.83rem}
+.style-controls #style-message{margin:0 0 8px;font-size:.83rem}
+[data-pet-style]:not([data-pet-style=classicpixel]):not([data-pet-style=retrolcd]) :is(.portrait img,#desktop-sprite,#shared-pet img){image-rendering:auto}
+#furniture.styled-object,.habitat-object.styled-object{background-color:transparent;background-position:center bottom;background-size:100% 100%;background-repeat:no-repeat;border-radius:0}
+.habitat-object.styled-object::before,.habitat-object.styled-object::after{display:none}

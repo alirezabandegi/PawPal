@@ -94,6 +94,25 @@ try
     }
     Console.WriteLine("PASS  Habitat editor opens and saves, with bounded native overlay geometry and styles");
 
+    DashboardNavigation.Reveal(dashboard, "MyPetTab");
+    bool hasStylePicker = dashboard.FindFirst(TreeScope.Descendants,
+        new PropertyCondition(AutomationElement.AutomationIdProperty, "ArtStyleChoice")) is not null;
+    if (hasStylePicker)
+    {
+        Assert(ReadPreferences()?.PetStyle == PetStyle.ClassicPixel, "Classic Pixel should be the default.");
+        foreach (var (label, style) in new[]
+        {
+            ("Cozy Storybook", PetStyle.CozyStorybook), ("Desk Doodle", PetStyle.DeskDoodle),
+            ("Paper Cutout", PetStyle.PaperCutout), ("Retro LCD", PetStyle.RetroLcd), ("Soft 3D", PetStyle.Soft3D)
+        })
+        {
+            SelectPetStyle(dashboard, label);
+            WaitFor(() => ReadPreferences()?.PetStyle == style, $"save {label}");
+            WaitFor(() => Desktop.FindVisibleWindow(app.Id, overlayTitle) != 0, $"show the pet in {label}");
+        }
+        Console.WriteLine("PASS  All six appearance choices, with Classic Pixel as default");
+    }
+
     Invoke(dashboard, "CarePlay");
     VerifyMotion(overlay, habitat, expectMovement: true);
     if (hostedEvidence)
@@ -134,6 +153,12 @@ try
     app = StartCandidate();
     dashboard = Window(app, "PawPal");
     var restored = (ValuePattern)Control(dashboard, "CompanionName").GetCurrentPattern(ValuePattern.Pattern);
+    if (hasStylePicker)
+    {
+        Assert(ReadPreferences()?.PetStyle == PetStyle.Soft3D, "The selected art style did not survive restart.");
+        SelectPetStyle(dashboard, "Classic Pixel");
+        WaitFor(() => ReadPreferences()?.PetStyle == PetStyle.ClassicPixel, "restore Classic Pixel");
+    }
     Assert(restored.Current.Value == petName, "The dashboard did not restore the saved pet name.");
     AssertOn(dashboard, "ThroughChoice");
     AssertOn(dashboard, "MotionChoice");
@@ -361,6 +386,21 @@ static AutomationElement Control(AutomationElement window, string id)
     AutomationElement? control = null;
     WaitFor(() => (control = window.FindFirst(TreeScope.Descendants, condition)) is not null, $"control {id}");
     return control!;
+}
+
+static void SelectPetStyle(AutomationElement window, string label)
+{
+    var combo = Control(window, "ArtStyleChoice");
+    var expand = (ExpandCollapsePattern)combo.GetCurrentPattern(ExpandCollapsePattern.Pattern);
+    expand.Expand();
+    var condition = new AndCondition(
+        new PropertyCondition(AutomationElement.NameProperty, label),
+        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem));
+    AutomationElement? option = null;
+    WaitFor(() => (option = combo.FindFirst(TreeScope.Descendants, condition)
+        ?? window.FindFirst(TreeScope.Descendants, condition)) is not null, label);
+    ((SelectionItemPattern)option!.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+    expand.Collapse();
 }
 
 static void Invoke(AutomationElement window, string id) =>

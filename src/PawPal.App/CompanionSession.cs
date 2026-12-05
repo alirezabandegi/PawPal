@@ -1106,7 +1106,7 @@ internal sealed class CompanionSession : IDisposable
             if (pixelRect4.HasValue)
             {
                 PixelRect valueOrDefault = pixelRect4.GetValueOrDefault();
-                furnitureOverlay.RenderFurniture(valueOrDefault, Settings.Furniture, Settings.AlwaysOnTop);
+                furnitureOverlay.RenderFurniture(valueOrDefault, Settings.Furniture, Settings.AlwaysOnTop, style: Settings.PetStyle);
                 goto IL_0417;
             }
         }
@@ -1122,7 +1122,7 @@ internal sealed class CompanionSession : IDisposable
             }
             RoomItem roomItem3 = room[i];
             PixelRect bounds2 = CompanionRoutines.PlaceRoomItem(region, roomItem3);
-            roomOverlays[i].RenderFurniture(bounds2, roomItem3.Item, Settings.AlwaysOnTop, roomItem3.Color);
+            roomOverlays[i].RenderFurniture(bounds2, roomItem3.Item, Settings.AlwaysOnTop, roomItem3.Color, Settings.PetStyle);
             if (reduced || this.companion.HasTarget || focus.IsRunning || !(now >= roomReactionAt) || !(now >= toyUntil) || Math.Abs(pixelRect3.X + pixelRect3.Width / 2 - bounds2.X - bounds2.Width / 2) > 23 || Math.Abs(pixelRect3.Bottom - bounds2.Bottom) > 25)
             {
                 continue;

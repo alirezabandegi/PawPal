@@ -30,7 +30,7 @@ internal sealed class Overlay : Window
 
     private (ImageSource Image, Accessory Accessory, bool Blanket)? costume;
 
-    private (HabitatItem, RoomColor) drawnItem;
+    private (HabitatItem, RoomColor, PetStyle)? drawnItem;
 
     private (Species, ToyDesign)? toyAppearance;
 
@@ -141,7 +141,7 @@ internal sealed class Overlay : Window
 
     public void Render(Preferences settings, PixelRect bounds, Activity activity, int frame, bool facingLeft, bool blanket = false)
     {
-        BitmapSource bitmapSource = Sprites.Get(settings.Species, activity, frame, settings.Coat);
+        BitmapSource bitmapSource = Sprites.Get(settings.Species, activity, frame, settings.Coat, settings.PetStyle);
         (ImageSource, Accessory, bool)? tuple = costume;
         BitmapSource bitmapSource2 = bitmapSource;
         Accessory accessory = settings.Life.Accessory;
@@ -193,10 +193,16 @@ internal sealed class Overlay : Window
         ShowAt(bounds, settings.ClickThrough, settings.AlwaysOnTop);
     }
 
-    public void RenderFurniture(PixelRect bounds, HabitatItem item, bool alwaysOnTop, RoomColor color = RoomColor.Original)
+    public void RenderFurniture(PixelRect bounds, HabitatItem item, bool alwaysOnTop, RoomColor color = RoomColor.Original,
+        PetStyle style = PetStyle.ClassicPixel)
     {
-        (HabitatItem, RoomColor) tuple = drawnItem;
-        if (tuple.Item1 != item || tuple.Item2 != color)
+        var appearance = (item, color, style);
+        if (drawnItem != appearance && style != PetStyle.ClassicPixel)
+        {
+            sprite.Source = Sprites.GetFurniture(style, item, color);
+            drawnItem = appearance;
+        }
+        else if (drawnItem != appearance)
         {
             DrawingGroup drawingGroup = new DrawingGroup();
             bool flag = item == HabitatItem.Cushion;
@@ -264,7 +270,7 @@ internal sealed class Overlay : Window
             }, null, geometry2));
             drawingGroup.Freeze();
             sprite.Source = new DrawingImage(drawingGroup);
-            drawnItem = (item, color);
+            drawnItem = appearance;
         }
         ShowAt(bounds, passThrough: true, alwaysOnTop);
     }

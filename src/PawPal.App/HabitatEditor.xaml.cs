@@ -31,7 +31,7 @@ internal partial class HabitatEditor : Window
         spritePixels = Habitat.SpriteSize * preferences.SpriteScale;
         region = startingRegion.FitInside(monitor.WorkArea);
         InitializeComponent();
-        Preview.Source = Sprites.Get(preferences.Species);
+        Preview.Source = Sprites.Get(preferences.Species, coat: preferences.Coat, style: preferences.PetStyle);
         for (int i = 0; i < handles.Length; i++)
         {
             handles[i] = new Rectangle

@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 from pathlib import Path
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "demo"
@@ -21,6 +22,12 @@ def bundle(output):
         sprites["../" + path.relative_to(ROOT).as_posix()] = (
             "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
         )
+
+    for path in sorted((ROOT / "assets/styles").glob("*.zip")):
+        with ZipFile(path) as archive:
+            for name in archive.namelist():
+                key = f"../assets/styles/{path.stem}/{name}"
+                sprites[key] = "data:image/png;base64," + base64.b64encode(archive.read(name)).decode("ascii")
 
     css = (DEMO / "preview.css").read_text(encoding="utf-8")
     script = (DEMO / "preview.js").read_text(encoding="utf-8")

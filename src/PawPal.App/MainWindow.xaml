@@ -100,6 +100,24 @@
                                        AutomationProperties.Name="Preview of the selected companion"/>
                             </Grid>
                             <TextBlock Text="{Binding CompanionHeading}" Margin="18,12,18,8" Style="{StaticResource Section}" TextWrapping="Wrap"/>
+                            <StackPanel Margin="18,0,18,12">
+                                <Label Target="{Binding ElementName=ArtStyleChoice}" Content="_Pet and habitat style" Padding="0,0,0,4"
+                                       Foreground="{DynamicResource Quiet}"/>
+                                <ComboBox x:Name="ArtStyleChoice" AutomationProperties.AutomationId="ArtStyleChoice"
+                                          SelectionChanged="ChangeArtStyle">
+                                    <ComboBoxItem Content="Classic Pixel"/>
+                                    <ComboBoxItem Content="Cozy Storybook"/>
+                                    <ComboBoxItem Content="Desk Doodle"/>
+                                    <ComboBoxItem Content="Paper Cutout"/>
+                                    <ComboBoxItem Content="Retro LCD"/>
+                                    <ComboBoxItem Content="Soft 3D"/>
+                                </ComboBox>
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button Content="Preview walk" Tag="Walk" Click="PreviewPose" Margin="0,0,6,6"/>
+                                    <Button Content="Preview eat" Tag="Eat" Click="PreviewPose" Margin="0,0,6,6"/>
+                                    <Button Content="Preview sleep" Tag="Sleep" Click="PreviewPose" Margin="0,0,0,6"/>
+                                </WrapPanel>
+                            </StackPanel>
                             <Expander x:Name="CompanionProfile" Header="Companion profile" Margin="18,0,18,14" Foreground="{DynamicResource Quiet}"
                                       AutomationProperties.AutomationId="CompanionProfile">
                                 <StackPanel Margin="0,8,0,0">

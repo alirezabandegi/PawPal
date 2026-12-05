@@ -41,6 +41,18 @@
         <aside id="getting-started" class="guide" hidden><p id="guide-text"></p><button id="guide-action" type="button"></button></aside>
         <div class="page" data-panel="pet">
           <div class="portrait"><img id="pet" src="../assets/pets/cat/idle-0.png" alt="Orange tabby"></div>
+          <div class="style-controls">
+            <label>Pet and habitat style <select id="pet-style">
+              <option value="classicpixel">Classic Pixel</option>
+              <option value="cozystorybook">Cozy Storybook</option>
+              <option value="deskdoodle">Desk Doodle</option>
+              <option value="papercutout">Paper Cutout</option>
+              <option value="retrolcd">Retro LCD</option>
+              <option value="soft3d">Soft 3D</option>
+            </select></label>
+            <div class="actions" aria-label="Preview your pet"><button type="button" data-preview-pose="walk">Preview walk</button><button type="button" data-preview-pose="eat">Preview eat</button><button type="button" data-preview-pose="sleep">Preview sleep</button></div>
+            <p id="style-message" class="muted" role="status" hidden></p>
+          </div>
           <details id="profile" open><summary>Companion profile</summary><form id="adopt"><div class="fields">
             <label>Companion <select id="species"><option value="cat">Cat</option><option value="dog">Dog</option></select></label>
             <label>Name <input id="name" maxlength="24" placeholder="Pet name"></label>

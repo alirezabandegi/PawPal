@@ -9,6 +9,7 @@ const draftGuide = el('habitat-guide');
 const editor = el('editor');
 const habitatForm = el('habitat-form');
 const storageKey = 'pawpal.browser.v1';
+const styles = ['classicpixel', 'cozystorybook', 'deskdoodle', 'papercutout', 'retrolcd', 'soft3d'];
 const lists = {
   Coat: ['Original', 'Silver', 'Cocoa'],
   Furniture: ['None', 'Cushion', 'ToyBasket', 'ScratchingPost', 'DogBed', 'WindowPerch'],
@@ -31,7 +32,7 @@ const validRegion = r => r && ['x', 'y', 'w', 'h'].every(k => Number.isFinite(r[
   && r.x >= 0 && r.y >= 0 && r.w > 0 && r.h > 0 && r.x + r.w <= 100 && r.y + r.h <= 100;
 const defaults = {
   name: '', species: 'cat', coat: 'Original', personality: 'Curious', favorite: 'Play', furniture: 'None',
-  greeting: '', theme: 'Cozy', size: 2, motion: false, topmost: true, pass: false, hidden: false,
+  greeting: '', artStyle: 'classicpixel', theme: 'Cozy', size: 2, motion: false, topmost: true, pass: false, hidden: false,
   display: 0, regions: [preset('br'), preset('br')]
 };
 
@@ -44,7 +45,7 @@ function readState(savedFile) {
       name: v => clean(v, 24), species: v => ['cat', 'dog'].includes(v), coat: v => lists.Coat.includes(v),
       furniture: v => lists.Furniture.includes(v), personality: v => lists.Personality.includes(v),
       favorite: v => Object.hasOwn(actions, v), greeting: v => clean(v, 100),
-      theme: v => ['Cozy', 'Dawn', 'HighContrast'].includes(v), size: v => [1, 2, 3].includes(v),
+      artStyle: v => styles.includes(v), theme: v => ['Cozy', 'Dawn', 'HighContrast'].includes(v), size: v => [1, 2, 3].includes(v),
       display: v => [0, 1].includes(v), regions: v => Array.isArray(v) && v.length === 2 && v.every(validRegion)
     })) {
       if (valid(saved[k])) state[k] = saved[k];
@@ -240,8 +241,10 @@ function frameAt(pose, age) {
   }
   return 0;
 }
-function sprite(image, species, pose, frame, coat) {
-  const path = `../assets/pets/${species}/${pose}-${frame}.png`;
+function sprite(image, species, pose, frame, coat, style = state.artStyle) {
+  const relative = `${species}/${pose}-${frame}.png`;
+  const styled = `../assets/styles/${style}/${relative}`;
+  const path = embeddedSprites?.[styled] ? styled : `../assets/pets/${relative}`;
   if (image.dataset.frame !== path) {
     image.src = embeddedSprites?.[path] ?? path;
     image.dataset.frame = path;
@@ -258,7 +261,7 @@ function paint(now) {
   const preview = el('pet');
   if (!el('dashboard').hidden && !preview.closest('.page').hidden) {
     preview.alt = choices === 'cat' ? 'Orange tabby' : 'Golden dog';
-    const reacting = previewReaction && choices === state.species && now - previewReaction.started < 2200;
+    const reacting = previewReaction && now - previewReaction.started < 2700;
     const pose = reacting ? previewReaction.pose : 'idle';
     const age = reacting ? now - previewReaction.started : now;
     sprite(preview, choices, pose, state.motion ? 0 : frameAt(pose, age), el('coat').value);
@@ -276,6 +279,7 @@ function paint(now) {
   if (!show || size <= 0) return;
   if (!item.hidden) {
     item.dataset.item = state.furniture;
+    styleRoomObject(item, state.furniture);
     Object.assign(item.style, {
       left: `${space.x + space.w - furnishingWidth}px`, top: `${space.y + space.h - furnishingWidth * .5}px`,
       width: `${furnishingWidth}px`, height: `${furnishingWidth * .5}px`
@@ -321,6 +325,7 @@ function paint(now) {
 }
 function renderSettings() {
   document.documentElement.dataset.theme = state.theme;
+  document.documentElement.dataset.petStyle = state.artStyle;
   desktop.dataset.display = state.display;
   pet.hidden = !state.name || state.hidden || exited || Boolean(editing);
   pet.classList.toggle('on-top', state.topmost);
@@ -522,6 +527,25 @@ el('care-next').onclick = () => {
 };
 
 el('profile').open = !state.name;
+const styleChoice = el('pet-style');
+styleChoice.value = state.artStyle;
+if (!embeddedSprites) {
+  for (const option of styleChoice.options) option.disabled = option.value !== 'classicpixel';
+}
+styleChoice.onchange = () => {
+  state.artStyle = styleChoice.value;
+  save();
+  renderSettings();
+  const status = el('style-message');
+  status.textContent = `${styleChoice.selectedOptions[0].textContent} applied to your pet and habitat.`;
+  status.hidden = false;
+};
+for (const button of document.querySelectorAll('[data-preview-pose]')) {
+  button.onclick = () => {
+    previewReaction = { pose: button.dataset.previewPose, started: performance.now() };
+    paint(performance.now());
+  };
+}
 const choices = { species: 'species', name: 'name', coat: 'coat', personality: 'personality', favorite: 'favorite', greeting: 'greeting' };
 for (const [key, id] of Object.entries(choices)) el(id).value = state[key];
 el('species').addEventListener('change', () => {
@@ -824,7 +848,7 @@ function visitRoom(show, space, size, now, active) {
 }
 function paintRoom(show, space) {
   roomSpace = space;
-  const signature = JSON.stringify([show, space, state.life.room, state.topmost, roomEditing]);
+  const signature = JSON.stringify([show, space, state.life.room, state.topmost, roomEditing, state.artStyle]);
   if (signature === roomSignature) return;
   roomSignature = signature;
   desktop.querySelectorAll('.habitat-object').forEach(item => item.remove());
@@ -846,6 +870,22 @@ function placeRoomObject(object, item, space) {
   const { x, y, size } = roomMetrics(space, item);
   Object.assign(object.style, { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px' });
   object.style.setProperty('--object-color', roomColors[item.color]);
+  styleRoomObject(object, item.item, item.color);
+}
+const furnitureFilters = {
+  Lavender: 'grayscale(.85) sepia(.35) hue-rotate(225deg) saturate(1.7)',
+  Mint: 'grayscale(.85) sepia(.35) hue-rotate(95deg) saturate(1.7)',
+  Amber: 'grayscale(.85) sepia(.6) saturate(1.7)'
+};
+function styleRoomObject(object, item, color = 'Original') {
+  const key = `../assets/styles/${state.artStyle}/room/${item.toLowerCase()}.png`;
+  const source = embeddedSprites?.[key];
+  if (object.dataset.styleAsset !== (source ? key : 'classicpixel')) {
+    object.dataset.styleAsset = source ? key : 'classicpixel';
+    object.classList.toggle('styled-object', Boolean(source));
+    object.style.backgroundImage = source ? `url("${source}")` : '';
+  }
+  object.style.filter = source ? furnitureFilters[color] || '' : '';
 }
 
 let roomSignature = '';
@@ -994,6 +1034,7 @@ function renderLife() {
   }
 }
 function restoreControls() {
+  styleChoice.value = state.artStyle;
   for (const [key, id] of Object.entries(choices)) el(id).value = state[key];
   for (const [key, id] of Object.entries({ display:'display',furniture:'furnishing',size:'size',theme:'theme',topmost:'topmost',pass:'click-through',motion:'motion' })) {
     const field = el(id);
@@ -1325,9 +1366,12 @@ function setupPlayroom() {
     else return;
     event.preventDefault();
   });
-  el('photo').onclick = () => {
-    const image = el('desktop-sprite');
-    if (!state.name || !image.naturalWidth) return;
+  el('photo').onclick = async () => {
+    if (!state.name) return;
+    const image = new Image();
+    sprite(image, state.species, 'idle', 0, state.coat);
+    try { await image.decode(); }
+    catch { playroomMessage('The portrait could not be saved.'); return; }
     const canvas = document.createElement('canvas');
     canvas.width = 384;
     canvas.height = 384;
@@ -1365,12 +1409,13 @@ async function exportSticker() {
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.imageSmoothingEnabled = false;
+  const { species, coat, artStyle } = state;
   const palette = [[0, 0, 0]];
   const lookup = new Map();
   const petFrames = [];
   for (let frame = 0; frame < 3; frame++) {
     const image = new Image();
-    sprite(image, state.species, 'greet', frame, state.coat);
+    sprite(image, species, 'greet', frame, coat, artStyle);
     await image.decode();
     ctx.clearRect(0, 0, size, size);
     ctx.filter = image.style.filter || 'none';
@@ -1380,6 +1425,8 @@ async function exportSticker() {
     for (let i = 0; i < pixels.length; i += 4) {
       if (pixels[i + 3] < 128) { framePixels.push(0); continue; }
       const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
+      if (artStyle !== 'classicpixel')
+        for (let channel = 0; channel < rgb.length; channel++) rgb[channel] = Math.round(rgb[channel] / 51) * 51;
       const key = rgb.join(',');
       if (!lookup.has(key)) {
         if (palette.length === 256) throw new Error('Too many sticker colors');
