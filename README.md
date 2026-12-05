@@ -11,6 +11,8 @@ PawPal is a desktop companion designed for Windows 11. Adopt a cat or dog, defin
 
 **Stable Windows build** [PawPal v1.0.0](https://github.com/alirezabandegi/PawPal/releases/tag/v1.0.0) · [Windows validation](docs/PROGRESS.md)
 
+**Windows usability preview** [PawPal v1.1.0-preview.1](https://github.com/alirezabandegi/PawPal/releases/tag/v1.1.0-preview.1)
+
 ![PawPal 1.0.0 dashboard with a golden dog and saved habitat](https://github.com/alirezabandegi/PawPal/releases/download/v1.0.0/PawPal-v1.0.0-dashboard.png)
 
 ## See PawPal on the desktop
