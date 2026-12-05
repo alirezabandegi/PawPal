@@ -121,7 +121,7 @@ jobs:
           fi
           release_flags=(--prerelease --latest=false)
           if [[ "$TAG" == v1.0.0 ]]; then
-            release_flags=(--latest=true)
+            release_flags=(--latest=false)
             files+=("artifacts/PawPal-$TAG-dashboard.png")
           fi
           if gh release view "$TAG" --json isDraft --jq .isDraft > draft-status; then

@@ -67,7 +67,9 @@ try {
         New-NetFirewallRule @rule | Out-Null
     }
 
-    dotnet run --project tests/PawPal.UITests -c Release --no-restore -- $portableExe
+    $smokeArguments = @($portableExe)
+    if ($CaptureMedia) { $smokeArguments += '--hosted-evidence' }
+    dotnet run --project tests/PawPal.UITests -c Release --no-restore -- @smokeArguments
     if ($LASTEXITCODE -ne 0) { throw "Windows desktop test exited with $LASTEXITCODE." }
     $before = (Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash
     Invoke-Setup $resolvedInstaller
